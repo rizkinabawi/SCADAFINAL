@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import Simulation from "@/pages/Simulation";
 import Calculator from "@/pages/Calculator";
 import Quiz from "@/pages/Quiz";
+import ExamSimulation from "@/pages/ExamSimulation";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -33,6 +34,7 @@ function Router() {
           <Route path="/simulasi" component={Simulation} />
           <Route path="/kalkulator" component={Calculator} />
           <Route path="/kuis" component={Quiz} />
+          <Route path="/ujian" component={ExamSimulation} />
           <Route component={NotFound} />
         </Switch>
       </main>

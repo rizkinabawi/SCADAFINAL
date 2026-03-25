@@ -1,15 +1,16 @@
 import { Link, useLocation } from "wouter"
-import { Beaker, BookOpen, Activity, Calculator, FileQuestion } from "lucide-react"
+import { Beaker, BookOpen, Activity, Calculator, FileQuestion, GraduationCap } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function Navbar() {
   const [location] = useLocation()
 
   const navItems = [
-    { href: "/", label: "Materi", icon: BookOpen },
-    { href: "/simulasi", label: "Simulasi", icon: Activity },
-    { href: "/kalkulator", label: "Kalkulator", icon: Calculator },
-    { href: "/kuis", label: "Kuis", icon: FileQuestion },
+    { href: "/", label: "Materi", icon: BookOpen, highlight: false },
+    { href: "/simulasi", label: "Simulasi", icon: Activity, highlight: false },
+    { href: "/kalkulator", label: "Kalkulator", icon: Calculator, highlight: false },
+    { href: "/kuis", label: "Kuis", icon: FileQuestion, highlight: false },
+    { href: "/ujian", label: "Ujian Akhir", icon: GraduationCap, highlight: true },
   ]
 
   return (
@@ -31,6 +32,23 @@ export function Navbar() {
             {navItems.map((item) => {
               const isActive = location === item.href
               const Icon = item.icon
+              if (item.highlight) {
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center gap-2",
+                      isActive
+                        ? "bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-lg"
+                        : "bg-gradient-to-r from-indigo-500/10 to-cyan-500/10 text-indigo-600 border border-indigo-200 hover:from-indigo-500/20 hover:to-cyan-500/20"
+                    )}
+                  >
+                    <Icon size={16} />
+                    {item.label}
+                  </Link>
+                )
+              }
               return (
                 <Link
                   key={item.href}
@@ -49,7 +67,6 @@ export function Navbar() {
             })}
           </div>
 
-          {/* Mobile menu simple version - in full app would use a sheet/drawer */}
           <div className="flex items-center sm:hidden space-x-2">
             {navItems.map((item) => {
               const isActive = location === item.href
@@ -60,7 +77,9 @@ export function Navbar() {
                   href={item.href}
                   className={cn(
                     "p-2 rounded-lg transition-colors",
-                    isActive ? "bg-primary/10 text-primary" : "text-slate-600"
+                    item.highlight
+                      ? isActive ? "bg-indigo-500 text-white" : "text-indigo-600"
+                      : isActive ? "bg-primary/10 text-primary" : "text-slate-600"
                   )}
                 >
                   <Icon size={20} />
