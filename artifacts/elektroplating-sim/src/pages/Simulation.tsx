@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { useCalculateElectroplating } from "@workspace/api-client-react"
 import type { SimulationInput, SimulationInputMetalType } from "@workspace/api-client-react/src/generated/api.schemas"
-import { Play, Settings2, AlertTriangle, Zap, Droplets, Scale, Timer } from "lucide-react"
+import { Play, Settings2, AlertTriangle, Zap, Droplets, Scale, Timer, Activity } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
