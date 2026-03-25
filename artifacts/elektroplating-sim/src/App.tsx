@@ -15,6 +15,7 @@ import ExamSimulation from "@/pages/ExamSimulation";
 import Glossary from "@/pages/Glossary";
 import MekkiTest from "@/pages/MekkiTest";
 import Safety from "@/pages/Safety";
+import ProductionLane from "@/pages/ProductionLane";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/glosarium" component={Glossary} />
           <Route path="/mekki-test" component={MekkiTest} />
           <Route path="/safety" component={Safety} />
+          <Route path="/produksi" component={ProductionLane} />
           <Route component={NotFound} />
         </Switch>
       </main>

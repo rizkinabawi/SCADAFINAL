@@ -527,7 +527,6 @@ export default function Home() {
       </section>
 
       <ProcessLane />
-      <MekkiProcessSection />
 
       {/* Features Section */}
       <section className="py-24 bg-background">

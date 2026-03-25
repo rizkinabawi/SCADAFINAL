@@ -1,0 +1,197 @@
+reate a fully interactive electroplating production lane simulation
+with real-time control, machine states, and process flow.
+
+This should feel like a real factory control system (SCADA style).
+
+========================================
+1. PRODUCTION LANE VIEW (CORE FEATURE)
+
+Create a horizontal production lane visualization:
+
+Flow:
+[Loading] → [Dasshi] → [Denkai Dasshi] → [Sansen] → [Kasseika] → [Irodzuke] → [Shiage] → [Drying]
+
+Each station:
+- Represent as machine/tank module
+- Show liquid inside (animated)
+- Show item moving between stations
+
+Add:
+- Conveyor animation
+- Status indicator (Idle / Running / Error)
+- Active process highlight
+
+========================================
+2. FULL CONTROL PANEL (REAL MACHINE CONTROL)
+
+For each station, add controls:
+
+POWER SYSTEM:
+- Power ON/OFF switch (toggle)
+- Indicator light (green/red)
+
+FILTER SYSTEM:
+- Add "Filter Media Rokaki" control
+- Toggle filtration ON/OFF
+- Visual: particles removed when ON
+- If OFF → liquid becomes dirty (visual change)
+
+========================================
+3. PROCESS PARAMETERS CONTROL
+
+Each tank must have adjustable parameters:
+
+- Temperature (°C)
+- Voltage (V)
+- Current (A)
+- Processing Time (seconds)
+
+UI:
+- Sliders + input fields
+- Real-time value display
+
+Behavior:
+- Changes affect simulation immediately
+- Show warning if out of safe range
+
+========================================
+4. TEMPERATURE SYSTEM (IMPORTANT)
+
+Add full temperature system:
+
+- Display current temperature
+- Add heater ON/OFF
+- Add thermometer UI
+- Animate heat (steam or glow)
+
+Logic:
+- Temperature increases when heater ON
+- Decreases when OFF
+
+========================================
+5. TIMER SYSTEM
+
+Each process must have:
+
+- Countdown timer
+- Start / Stop / Reset button
+
+Behavior:
+- Process only runs when timer active
+- When finished → auto move to next station
+
+========================================
+6. ELECTRICAL SYSTEM (ADVANCED)
+
+For electroplating stages:
+
+- Voltage control (V)
+- Current control (A)
+
+Visual:
+- Electric flow animation
+- Ion movement effect
+
+Logic:
+- If voltage too low → process fails
+- If too high → defect warning
+
+========================================
+7. INTERNAL PROCESS VISUALIZATION
+
+Inside each tank show:
+
+- Liquid animation
+- Bubble / reaction effect
+- Ion movement (for electrolysis)
+- Color change (for coloring stage)
+
+Make it dynamic and responsive to parameters.
+
+========================================
+8. REAL-TIME MONITORING DASHBOARD
+
+Add a monitoring panel:
+
+- Temperature chart
+- Voltage/current graph
+- Process status log
+
+Show:
+- Running state
+- Errors
+- Completed steps
+
+========================================
+9. ERROR + SAFETY SYSTEM
+
+Add realistic warnings:
+
+- Overheat
+- Overvoltage
+- No filtration
+- Process time too short
+
+UI:
+- Warning popup
+- Red indicator
+- Log message
+
+========================================
+10. UX STYLE (VERY IMPORTANT)
+
+Design like industrial system:
+
+- Dark background (control room style)
+- Neon indicators (green/red/yellow)
+- Glass panels (optional)
+- Grid layout dashboard
+
+========================================
+11. COMPONENT STRUCTURE
+
+Create reusable components:
+
+- ProductionLane
+- MachineStation
+- PowerSwitch
+- FilterControl
+- ParameterControl
+- TemperatureGauge
+- TimerControl
+- ElectricalControl
+- ProcessVisualizer
+- SystemDashboard
+
+========================================
+12. PERFORMANCE
+
+- Smooth animation (no lag)
+- Use requestAnimationFrame or optimized motion
+- Keep responsive layout
+
+========================================
+IMPORTANT RULES
+
+- Do NOT delete existing features
+- Extend existing simulation components
+- Keep code modular and clean
+- Maintain current routing/pages
+
+🔥 PROMPT TAMBAHAN (biar makin realistis)
+
+Setelah itu, kasih lagi ini:
+
+Make the simulation behave like a real industrial electroplating system.
+
+Add realistic physics-like behavior:
+- Temperature changes gradually
+- Electrical values affect process quality
+- Dirty liquid affects results if filter is OFF
+
+Add sound effects:
+- Machine hum
+- Liquid bubbling
+- Electrical buzzing
+
+Make UI feel like a real factory control panel (SCADA system).

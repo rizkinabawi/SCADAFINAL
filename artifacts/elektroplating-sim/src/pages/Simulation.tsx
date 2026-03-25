@@ -2,7 +2,7 @@ import { useState, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useCalculateElectroplating } from "@workspace/api-client-react"
 import type { SimulationInput, SimulationInputMetalType } from "@workspace/api-client-react/src/generated/api.schemas"
-import { Play, Settings2, AlertTriangle, Zap, Droplets, Scale, Timer, Activity, Microscope, BarChart3, CheckCircle2, XCircle, ScanLine } from "lucide-react"
+import { Play, Settings2, AlertTriangle, Zap, Droplets, Scale, Timer, Activity, Microscope, BarChart3, CheckCircle2, XCircle, ScanLine, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts"
@@ -15,126 +15,255 @@ const METAL_PROPERTIES = {
   zinc:   { color: "#7dd3fc", name: "Seng (Zn)",     ion: "Zn²⁺", n: 2 },
 }
 
+// ---- UV Scanner: plating types ----
+const PLATING_TYPES = [
+  { id: "gold",   label: "Gold / 金 (Au)",      color: "#fbbf24", passMin: 0.5,  passMax: 3,   typical: "1–2 μm" },
+  { id: "nickel", label: "Nickel / ニッケル (Ni)", color: "#a8a29e", passMin: 5,   passMax: 25,  typical: "10–15 μm" },
+  { id: "zinc",   label: "Zinc / 亜鉛 (Zn)",    color: "#7dd3fc", passMin: 5,   passMax: 20,  typical: "8–12 μm" },
+  { id: "copper", label: "Copper / 銅 (Cu)",    color: "#d97706", passMin: 10,  passMax: 40,  typical: "15–25 μm" },
+  { id: "chrome", label: "Chrome / クロム (Cr)", color: "#94a3b8", passMin: 0.2, passMax: 1,   typical: "0.3–0.8 μm" },
+]
+
 // ---- UV Scanner Component ----
 function UVScanner() {
+  const [step, setStep] = useState<"input" | "plating" | "scan" | "result">("input")
+  const [partName, setPartName] = useState("")
+  const [partNumber, setPartNumber] = useState("")
+  const [material, setMaterial] = useState("steel")
+  const [platingId, setPlatingId] = useState("nickel")
   const [scanning, setScanning] = useState(false)
   const [results, setResults] = useState<{ point: string; thickness: number; pass: boolean }[] | null>(null)
   const [progress, setProgress] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const PASS_MIN = 3
-  const PASS_MAX = 12
+  const selectedPlating = PLATING_TYPES.find(p => p.id === platingId)!
+  const PASS_MIN = selectedPlating.passMin
+  const PASS_MAX = selectedPlating.passMax
 
   const startScan = () => {
     setScanning(true)
     setResults(null)
     setProgress(0)
+    setStep("scan")
     let prog = 0
     timerRef.current = setInterval(() => {
-      prog += 4
+      prog += 3
       setProgress(prog)
       if (prog >= 100) {
         clearInterval(timerRef.current!)
+        const center = (PASS_MIN + PASS_MAX) / 2
+        const spread = (PASS_MAX - PASS_MIN) * 0.6
         const pts = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"].map(p => {
-          const t = parseFloat((Math.random() * 15 + 1).toFixed(2))
+          const t = parseFloat(Math.max(0.1, center + (Math.random() - 0.5) * spread * 1.4).toFixed(2))
           return { point: p, thickness: t, pass: t >= PASS_MIN && t <= PASS_MAX }
         })
         setResults(pts)
         setScanning(false)
+        setStep("result")
       }
-    }, 60)
+    }, 80)
+  }
+
+  const reset = () => {
+    setStep("input")
+    setResults(null)
+    setProgress(0)
+    setScanning(false)
+    setPartName("")
+    setPartNumber("")
   }
 
   const avgThickness = results ? results.reduce((s, r) => s + r.thickness, 0) / results.length : 0
   const passCount = results ? results.filter(r => r.pass).length : 0
   const overallPass = results ? passCount === results.length : false
 
+  const STEPS = [
+    { key: "input",   label: "1. 入力 / Item Input" },
+    { key: "plating", label: "2. めっき / Plating Type" },
+    { key: "scan",    label: "3. 測定 / Scan" },
+    { key: "result",  label: "4. 結果 / Result" },
+  ]
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Step indicator */}
+      <div className="flex items-center gap-1">
+        {STEPS.map((s, i) => (
+          <div key={s.key} className="flex items-center gap-1 flex-1">
+            <div className={`flex-1 rounded-full h-1.5 transition-all ${
+              step === s.key ? "bg-indigo-500" :
+              STEPS.findIndex(x => x.key === step) > i ? "bg-indigo-300" : "bg-slate-200"
+            }`} />
+            <span className={`text-[10px] font-medium whitespace-nowrap ${step === s.key ? "text-indigo-700" : "text-slate-400"}`}>{s.label}</span>
+          </div>
+        ))}
+      </div>
+
       <Card className="glass-panel border-slate-200 overflow-hidden">
         <CardHeader className="pb-3 bg-indigo-50 border-b border-indigo-100">
           <CardTitle className="text-lg flex items-center gap-2 text-indigo-900">
             <Microscope size={20} className="text-indigo-600" />
-            UV蛍光膜厚測定 — UV Fluorescence Thickness Scanner
+            UV蛍光膜厚測定 — XRF Thickness Scanner
           </CardTitle>
-          <p className="text-sm text-indigo-700 opacity-80">蛍光X線法による皮膜厚さ測定シミュレーション / Simulates XRF thickness measurement</p>
+          <p className="text-sm text-indigo-700 opacity-80">蛍光X線法による皮膜厚さ測定 / Fluorescence X-ray film thickness measurement</p>
         </CardHeader>
         <CardContent className="p-6">
-          {/* Metal surface preview */}
-          <div className="relative rounded-2xl overflow-hidden bg-slate-900 h-36 mb-6 border border-slate-700">
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-64 h-20 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-500 shadow-lg opacity-80" style={{ boxShadow: '0 0 30px #fbbf2460' }}>
-                <div className="h-full flex items-center justify-center text-amber-900 font-bold text-sm opacity-70">
-                  金属表面 / Metal Surface
+
+          {/* STEP 1 — Item Input */}
+          {step === "input" && (
+            <motion.div key="input" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-700">品名 / Part Name</label>
+                  <input
+                    type="text"
+                    placeholder="例: ボルト M8 / Bolt M8"
+                    value={partName}
+                    onChange={e => setPartName(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-700">品番 / Part Number</label>
+                  <input
+                    type="text"
+                    placeholder="例: BLT-001"
+                    value={partNumber}
+                    onChange={e => setPartNumber(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-slate-700">素材 / Base Material</label>
+                  <select
+                    value={material}
+                    onChange={e => setMaterial(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none bg-white"
+                  >
+                    <option value="steel">鉄鋼 (Steel)</option>
+                    <option value="aluminum">アルミ (Aluminum)</option>
+                    <option value="copper">銅 (Copper)</option>
+                    <option value="brass">真鍮 (Brass)</option>
+                    <option value="plastic">樹脂 (Plastic / ABS)</option>
+                  </select>
                 </div>
               </div>
-            </div>
-
-            {/* Scan line animation */}
-            {scanning && (
-              <motion.div
-                className="absolute left-0 right-0 h-0.5 bg-purple-400 shadow-[0_0_12px_4px_rgba(167,139,250,0.8)]"
-                initial={{ top: "0%" }}
-                animate={{ top: "100%" }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "linear" }}
-              />
-            )}
-            {scanning && (
-              <div className="absolute top-2 left-3 text-purple-300 text-xs font-mono animate-pulse">
-                🔬 UV スキャン中... Scanning...
-              </div>
-            )}
-            {results && !scanning && (
-              <div className="absolute top-2 left-3 flex items-center gap-2">
-                {overallPass
-                  ? <span className="flex items-center gap-1 text-green-400 text-xs font-bold bg-green-900/40 px-2 py-1 rounded-full"><CheckCircle2 size={12} /> PASS — 合格</span>
-                  : <span className="flex items-center gap-1 text-red-400 text-xs font-bold bg-red-900/40 px-2 py-1 rounded-full"><XCircle size={12} /> FAIL — 不合格</span>
-                }
-              </div>
-            )}
-          </div>
-
-          {/* Progress bar */}
-          {scanning && (
-            <div className="mb-4">
-              <div className="flex justify-between text-xs text-slate-500 mb-1">
-                <span className="flex items-center gap-1"><ScanLine size={12} /> スキャン進捗 / Scan Progress</span>
-                <span>{progress}%</span>
-              </div>
-              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-gradient-to-r from-purple-500 to-indigo-400"
-                  style={{ width: `${progress}%` }}
-                  transition={{ duration: 0.1 }}
-                />
-              </div>
-            </div>
+              <Button
+                onClick={() => setStep("plating")}
+                disabled={!partName.trim() || !partNumber.trim()}
+                size="lg"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 gap-2"
+              >
+                次へ：めっきタイプ選択 →
+              </Button>
+            </motion.div>
           )}
 
-          <Button
-            onClick={startScan}
-            disabled={scanning}
-            className="w-full gap-2 bg-indigo-600 hover:bg-indigo-700"
-            size="lg"
-          >
-            {scanning
-              ? <><span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white inline-block" /> スキャン中... Scanning...</>
-              : <><Microscope size={18} /> UV スキャン開始 (Start UV Scan)</>
-            }
-          </Button>
+          {/* STEP 2 — Plating Type */}
+          {step === "plating" && (
+            <motion.div key="plating" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
+              <div className="text-sm text-slate-600 mb-2">
+                <span className="font-medium text-slate-800">品番:</span> {partNumber} &nbsp;|&nbsp;
+                <span className="font-medium text-slate-800">品名:</span> {partName} &nbsp;|&nbsp;
+                <span className="font-medium text-slate-800">素材:</span> {material}
+              </div>
+              <p className="text-sm font-medium text-slate-700 mb-3">めっきタイプを選択 / Select Plating Type</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {PLATING_TYPES.map(p => (
+                  <button
+                    key={p.id}
+                    onClick={() => setPlatingId(p.id)}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                      platingId === p.id ? "shadow-md" : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                    style={platingId === p.id ? { borderColor: p.color, backgroundColor: `${p.color}15` } : {}}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: p.color }} />
+                      <span className="font-semibold text-sm text-slate-800">{p.label}</span>
+                    </div>
+                    <span className="text-xs text-slate-500">合格範囲: {p.passMin}–{p.passMax} μm (典型: {p.typical})</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-3 pt-2">
+                <Button variant="outline" onClick={() => setStep("input")} className="flex-1">← 戻る</Button>
+                <Button onClick={startScan} className="flex-2 bg-indigo-600 hover:bg-indigo-700 gap-2 flex-1">
+                  <Microscope size={16} /> スキャン開始 / Start Scan →
+                </Button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* STEP 3 — Scanning */}
+          {step === "scan" && (
+            <motion.div key="scan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+              {/* Surface preview */}
+              <div className="relative rounded-2xl overflow-hidden bg-slate-900 h-36 border border-slate-700">
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div
+                    className="w-64 h-20 rounded-xl shadow-lg flex items-center justify-center font-bold text-sm"
+                    style={{ backgroundColor: `${selectedPlating.color}40`, borderWidth: 2, borderColor: selectedPlating.color, boxShadow: `0 0 20px ${selectedPlating.color}40` }}
+                  >
+                    <span style={{ color: selectedPlating.color }}>{partName} ({partNumber})</span>
+                  </div>
+                </div>
+                {scanning && (
+                  <motion.div
+                    className="absolute left-0 right-0 h-0.5 shadow-[0_0_12px_4px_rgba(167,139,250,0.8)]"
+                    style={{ backgroundColor: selectedPlating.color }}
+                    initial={{ top: "0%" }}
+                    animate={{ top: "100%" }}
+                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                  />
+                )}
+                <div className="absolute top-2 left-3 text-purple-300 text-xs font-mono animate-pulse">
+                  🔬 XRF スキャン中... Scanning {selectedPlating.label}...
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs text-slate-500 mb-1">
+                  <span className="flex items-center gap-1"><ScanLine size={12} /> 測定進捗 / Scan Progress</span>
+                  <span>{progress}%</span>
+                </div>
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ width: `${progress}%`, backgroundColor: selectedPlating.color }}
+                    transition={{ duration: 0.1 }}
+                  />
+                </div>
+              </div>
+              <p className="text-center text-sm text-slate-500">測定中…しばらくお待ちください / Measuring... please wait</p>
+            </motion.div>
+          )}
+
+          {/* STEP 4 — dummy block (results below) */}
+          {step === "result" && results && (
+            <motion.div key="result" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-4">
+              <div className={`inline-flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-lg ${overallPass ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}`}>
+                {overallPass ? <CheckCircle2 size={22} /> : <XCircle size={22} />}
+                {overallPass ? "PASS — 合格" : "FAIL — 不合格"}
+              </div>
+              <p className="text-sm text-slate-600">
+                <span className="font-medium">{partName}</span> ({partNumber}) ·
+                めっき: {selectedPlating.label} ·
+                平均: <span className="font-bold text-indigo-700">{avgThickness.toFixed(2)} μm</span>
+              </p>
+              <Button onClick={reset} variant="outline" size="sm" className="gap-2">
+                <RotateCcw size={14} /> 新しい測定 / New Measurement
+              </Button>
+            </motion.div>
+          )}
+
         </CardContent>
       </Card>
 
-      {/* Results */}
+      {/* Results chart + grid — only in result step */}
       <AnimatePresence>
-        {results && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="space-y-4"
-          >
-            {/* Summary */}
+        {step === "result" && results && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
             <div className="grid grid-cols-3 gap-4">
               <Card className="border-0 bg-indigo-50 shadow-sm">
                 <CardContent className="p-4 text-center">
@@ -150,22 +279,19 @@ function UVScanner() {
                   <p className="text-xs text-green-700">測定点</p>
                 </CardContent>
               </Card>
-              <Card className={`border-0 shadow-sm ${overallPass ? 'bg-green-100' : 'bg-red-100'}`}>
+              <Card className={`border-0 shadow-sm ${overallPass ? "bg-green-100" : "bg-red-100"}`}>
                 <CardContent className="p-4 text-center">
-                  <p className={`text-xs font-medium mb-1 ${overallPass ? 'text-green-700' : 'text-red-700'}`}>判定 / Result</p>
-                  <p className={`text-2xl font-black ${overallPass ? 'text-green-900' : 'text-red-900'}`}>
-                    {overallPass ? "PASS" : "FAIL"}
-                  </p>
-                  <p className={`text-xs ${overallPass ? 'text-green-700' : 'text-red-700'}`}>{overallPass ? "合格" : "不合格"}</p>
+                  <p className={`text-xs font-medium mb-1 ${overallPass ? "text-green-700" : "text-red-700"}`}>判定 / Result</p>
+                  <p className={`text-2xl font-black ${overallPass ? "text-green-900" : "text-red-900"}`}>{overallPass ? "PASS" : "FAIL"}</p>
+                  <p className={`text-xs ${overallPass ? "text-green-700" : "text-red-700"}`}>{overallPass ? "合格" : "不合格"}</p>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Chart */}
             <Card className="glass-panel border-slate-200">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2 text-slate-700">
-                  <BarChart3 size={16} className="text-indigo-500" /> 膜厚分布グラフ / Thickness Distribution (μm)
+                  <BarChart3 size={16} className="text-indigo-500" /> 膜厚分布 / Thickness Distribution (μm) — {selectedPlating.label}
                 </CardTitle>
               </CardHeader>
               <CardContent className="pb-4">
@@ -173,30 +299,24 @@ function UVScanner() {
                   <BarChart data={results} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis dataKey="point" tick={{ fontSize: 11 }} />
-                    <YAxis unit="μm" tick={{ fontSize: 11 }} domain={[0, 18]} />
+                    <YAxis unit="μm" tick={{ fontSize: 11 }} />
                     <Tooltip formatter={(v: number) => [`${v} μm`, "膜厚"]} />
                     <ReferenceLine y={PASS_MIN} stroke="#22c55e" strokeDasharray="4 2" label={{ value: `Min ${PASS_MIN}μm`, position: "right", fontSize: 10, fill: "#22c55e" }} />
                     <ReferenceLine y={PASS_MAX} stroke="#ef4444" strokeDasharray="4 2" label={{ value: `Max ${PASS_MAX}μm`, position: "right", fontSize: 10, fill: "#ef4444" }} />
-                    <Bar dataKey="thickness" radius={[6, 6, 0, 0]}
-                      fill="#6366f1"
-                      label={{ position: "top", fontSize: 9, formatter: (v: number) => `${v}μm` }}
-                    />
+                    <Bar dataKey="thickness" radius={[6, 6, 0, 0]} fill={selectedPlating.color}
+                      label={{ position: "top", fontSize: 9, formatter: (v: number) => `${v}` }} />
                   </BarChart>
                 </ResponsiveContainer>
-                <p className="text-xs text-slate-500 text-center mt-2">合格範囲: {PASS_MIN}–{PASS_MAX} μm / Pass range: {PASS_MIN}–{PASS_MAX} μm</p>
+                <p className="text-xs text-slate-500 text-center mt-2">合格範囲: {PASS_MIN}–{PASS_MAX} μm</p>
               </CardContent>
             </Card>
 
-            {/* Individual points */}
             <div className="grid grid-cols-4 gap-2">
               {results.map(r => (
-                <div key={r.point} className={`p-3 rounded-xl border text-center ${r.pass ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
+                <div key={r.point} className={`p-3 rounded-xl border text-center ${r.pass ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}>
                   <p className="text-xs font-bold text-slate-600 mb-1">{r.point}</p>
-                  <p className={`text-sm font-black ${r.pass ? 'text-green-700' : 'text-red-700'}`}>{r.thickness}μm</p>
-                  {r.pass
-                    ? <CheckCircle2 size={14} className="mx-auto mt-1 text-green-500" />
-                    : <XCircle size={14} className="mx-auto mt-1 text-red-500" />
-                  }
+                  <p className={`text-sm font-black ${r.pass ? "text-green-700" : "text-red-700"}`}>{r.thickness}μm</p>
+                  {r.pass ? <CheckCircle2 size={14} className="mx-auto mt-1 text-green-500" /> : <XCircle size={14} className="mx-auto mt-1 text-red-500" />}
                 </div>
               ))}
             </div>
@@ -206,6 +326,7 @@ function UVScanner() {
     </div>
   )
 }
+
 
 // ---- Main Simulation Page ----
 export default function Simulation() {
