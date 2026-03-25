@@ -1,0 +1,162 @@
+Improve realism, interactivity, and training value of the simulator.
+
+========================================
+1. IMPROVE PROCESS SIMULATION (ADD ANIMATION)
+
+Enhance existing process steps with animation (do not remove current UI):
+
+Processes:
+- Dasshi (Degreasing)
+- Denkai Dasshi (Electrolytic Degreasing)
+- Sansen (Acid Pickling)
+- Kasseika (Activation)
+- Irodzuke (Coloring)
+- Shiage (Finishing)
+- Drying
+
+For each step:
+- Add animation using Framer Motion
+- Add visual effects:
+   - bubbles (cleaning)
+   - electric flow (denkai)
+   - chemical reaction (sansen)
+   - glow effect (kasseika)
+   - color transition (irodzuke)
+   - shine effect (shiage)
+   - heat/air effect (drying)
+
+Add:
+- Play / Pause button
+- Step progress indicator
+
+========================================
+2. ADD FULL CONTROL PANEL (NON-DESTRUCTIVE)
+
+If control panel exists → enhance it
+If not → create a side panel
+
+Add controls:
+- Voltage (slider)
+- Temperature
+- Time
+- Chemical concentration
+
+Behavior:
+- Changes must affect simulation visually
+- Add warning UI if values are unsafe
+
+========================================
+3. ADD UV FLUORESCENCE MEASUREMENT MODULE
+
+Create a new section/component (do not disturb existing pages):
+
+Features:
+- Button: "Start UV Scan"
+- Animate scanning line over metal surface
+- Display:
+   - Thickness (μm)
+   - Pass / Fail status
+
+Add:
+- Chart (Recharts) for thickness result
+- Smooth loading animation
+
+========================================
+4. ADD QUIZ SYSTEM (INTEGRATE INTO EXISTING APP)
+
+Create a new page or modal: /quiz
+
+Question format:
+- True/False (A/B)
+- Multiple choice (A–D)
+
+Insert these questions:
+
+[
+  {
+    question: "作業中は常に危険と隣り合わせであることを認識し注意する。",
+    answer: "A"
+  },
+  {
+    question: "作業前に機械や道具を点検する必要はない。",
+    answer: "B"
+  },
+  {
+    question: "pH試験紙が赤色 → 酸性",
+    answer: "A"
+  },
+  {
+    question: "空気は水素と酸素の混合物",
+    answer: "B"
+  },
+  {
+    question: "ヒストグラムでばらつき判断できる",
+    answer: "A"
+  },
+  {
+    question: "イオン化傾向が大きい金属は酸化しやすい",
+    answer: "A"
+  },
+  {
+    question: "電気めっきには直流を使う",
+    answer: "A"
+  },
+  {
+    question: "イオン化傾向: アルミ > 亜鉛 > 鉄",
+    answer: "A"
+  },
+  {
+    question: "品質管理システム → ISO9000",
+    answer: "D"
+  },
+  {
+    question: "白い筋 → 皮膜割れ",
+    answer: "B"
+  }
+]
+
+Features:
+- Score counter
+- Next button
+- Show correct/incorrect feedback
+- Progress bar
+
+========================================
+5. UI/UX FIXES (IMPORTANT)
+
+Fix inconsistencies:
+
+- Some components are not following global theme
+→ Refactor to use global Tailwind styles
+
+- Fix dark/light mode inconsistency
+→ Ensure all components follow global theme
+
+- Fix gallery or cards using hardcoded colors
+→ Replace with theme variables
+
+========================================
+6. PERFORMANCE + CLEANUP
+
+- Optimize animations (no lag)
+- Remove unused components
+- Ensure responsive layout works on mobile
+
+========================================
+7. OUTPUT FORMAT
+
+- Modify existing components (do not duplicate unnecessarily)
+- Keep code clean and modular
+- Use reusable components:
+   - SimulationStep
+   - ControlPanel
+   - UVScanner
+   - QuizCard
+
+========================================
+IMPORTANT RULES
+
+- Do NOT delete existing features
+- Do NOT redesign everything
+- Only enhance and extend
+- Keep current structure intact

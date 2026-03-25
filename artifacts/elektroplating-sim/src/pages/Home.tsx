@@ -1,9 +1,205 @@
 import { useState, useEffect, useRef } from "react"
 import { Link } from "wouter"
 import { motion, AnimatePresence } from "framer-motion"
-import { ArrowRight, BookOpen, Activity, Calculator, ShieldCheck, Play, Pause, RotateCcw, ChevronRight } from "lucide-react"
+import { ArrowRight, BookOpen, Activity, Calculator, ShieldCheck, Play, Pause, RotateCcw, ChevronRight, FlaskConical, ShieldAlert, Microscope } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+const MEKKI_STEPS = [
+  {
+    id: 1, jp: "脱脂", romaji: "Dasshi", en: "Degreasing",
+    desc: "アルカリ液で油・脂を除去 / Remove oil and grease with alkaline solution",
+    chemical: "NaOH 50–80 g/L", temp: "60–80°C", icon: "🧴", color: "#8b5cf6",
+    animType: "bubbles",
+  },
+  {
+    id: 2, jp: "電解脱脂", romaji: "Denkai Dasshi", en: "Electrolytic Degreasing",
+    desc: "電流により油脂を電解除去 / Electrolytic removal of remaining oil",
+    chemical: "NaOH + 電流 / DC current", temp: "50–70°C", icon: "⚡", color: "#6366f1",
+    animType: "electric",
+  },
+  {
+    id: 3, jp: "酸洗い", romaji: "Sansen", en: "Acid Pickling",
+    desc: "酸で酸化膜を除去 / Remove oxide film with acid solution",
+    chemical: "H₂SO₄ / HCl 5–15%", temp: "常温 / Room Temp", icon: "⚗️", color: "#ef4444",
+    animType: "acid",
+  },
+  {
+    id: 4, jp: "活性化", romaji: "Kasseika", en: "Activation",
+    desc: "めっき密着性を向上させる表面活性化 / Surface activation for adhesion",
+    chemical: "希酸 / Dilute acid", temp: "常温 / Room Temp", icon: "✨", color: "#f59e0b",
+    animType: "glow",
+  },
+  {
+    id: 5, jp: "色付け", romaji: "Irodzuke", en: "Plating / Coloring",
+    desc: "電気めっきにより金属皮膜を析出 / Deposit metal film by electroplating",
+    chemical: "めっき液 / Plating bath", temp: "40–65°C", icon: "🌈", color: "#10b981",
+    animType: "color",
+  },
+  {
+    id: 6, jp: "仕上げ", romaji: "Shiage", en: "Finishing",
+    desc: "光沢仕上げ・表面保護処理 / Bright finishing and surface protection",
+    chemical: "光沢剤 / Brightener", temp: "常温 / Room Temp", icon: "💎", color: "#0ea5e9",
+    animType: "shine",
+  },
+  {
+    id: 7, jp: "乾燥", romaji: "Kanso", en: "Drying",
+    desc: "熱風乾燥で水分を除去 / Remove moisture with hot air drying",
+    chemical: "熱風 / Hot air", temp: "60–80°C", icon: "🌡️", color: "#f97316",
+    animType: "heat",
+  },
+]
+
+function MekkiProcessSection() {
+  const [activeStep, setActiveStep] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const step = MEKKI_STEPS[activeStep]
+
+  useEffect(() => {
+    if (isPlaying) {
+      intervalRef.current = setInterval(() => {
+        setActiveStep(prev => {
+          if (prev >= MEKKI_STEPS.length - 1) { setIsPlaying(false); return prev }
+          return prev + 1
+        })
+      }, 2500)
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+    }
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+  }, [isPlaying])
+
+  return (
+    <section className="py-20 bg-gradient-to-b from-slate-800 to-slate-900 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-sm font-medium mb-4">
+            <FlaskConical size={14} /> めっき工程 — Mekki Process Flow
+          </div>
+          <h2 className="text-3xl font-bold text-white mb-3">めっき作業工程 (Mekki Process Steps)</h2>
+          <p className="text-slate-400 max-w-2xl mx-auto text-sm">
+            日本のめっき工場で使われる標準工程。各工程の薬品・温度・役割を学習しましょう。<br />
+            Standard steps used in Japanese mekki (plating) factories. Learn chemical, temperature and role for each step.
+          </p>
+        </div>
+
+        {/* Steps Row */}
+        <div className="relative mb-8 overflow-x-auto pb-4">
+          <div className="flex items-center min-w-max mx-auto px-4" style={{ width: "max-content" }}>
+            {MEKKI_STEPS.map((s, idx) => (
+              <div key={s.id} className="flex items-center">
+                <button
+                  onClick={() => { setIsPlaying(false); setActiveStep(idx) }}
+                  className="flex flex-col items-center group focus:outline-none"
+                >
+                  <div
+                    className="relative w-14 h-14 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 border-2"
+                    style={{
+                      backgroundColor: activeStep === idx ? s.color : activeStep > idx ? `${s.color}40` : "#1e293b",
+                      borderColor: activeStep >= idx ? s.color : "#334155",
+                      boxShadow: activeStep === idx ? `0 0 20px ${s.color}60` : "none",
+                      transform: activeStep === idx ? "scale(1.15)" : "scale(1)",
+                    }}
+                  >
+                    <span>{s.icon}</span>
+                    {activeStep > idx && (
+                      <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold">✓</div>
+                    )}
+                  </div>
+                  <div className="mt-2 text-center w-20">
+                    <p className={`text-[11px] font-bold leading-tight transition-colors ${activeStep === idx ? "text-white" : "text-slate-500"}`}>{s.jp}</p>
+                    <p className={`text-[9px] leading-tight ${activeStep === idx ? "text-slate-300" : "text-slate-600"}`}>{s.romaji}</p>
+                  </div>
+                </button>
+                {idx < MEKKI_STEPS.length - 1 && (
+                  <div className="w-8 h-0.5 mx-1 mt-[-18px] transition-all duration-500"
+                    style={{ backgroundColor: activeStep > idx ? MEKKI_STEPS[idx].color : "#334155" }}>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Detail Card */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeStep}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.3 }}
+            className="rounded-2xl p-6 md:p-8 border mb-6"
+            style={{ backgroundColor: `${step.color}15`, borderColor: `${step.color}40` }}
+          >
+            <div className="flex flex-col md:flex-row gap-6 items-start">
+              <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl shrink-0 border-2"
+                style={{ backgroundColor: `${step.color}30`, borderColor: step.color }}>
+                {step.icon}
+              </div>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: step.color }}>
+                    工程 {step.id} / {MEKKI_STEPS.length}
+                  </span>
+                </div>
+                <h3 className="text-2xl font-bold text-white">{step.jp} <span className="text-lg font-normal text-slate-400">({step.romaji})</span></h3>
+                <p className="text-sm text-slate-400 mb-3">{step.en}</p>
+                <p className="text-slate-300 text-sm leading-relaxed mb-4">{step.desc}</p>
+                <div className="flex flex-wrap gap-3">
+                  <span className="text-xs px-3 py-1.5 rounded-full border font-medium" style={{ color: step.color, borderColor: `${step.color}50`, backgroundColor: `${step.color}15` }}>
+                    🧪 {step.chemical}
+                  </span>
+                  <span className="text-xs px-3 py-1.5 rounded-full border font-medium" style={{ color: step.color, borderColor: `${step.color}50`, backgroundColor: `${step.color}15` }}>
+                    🌡️ {step.temp}
+                  </span>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-4xl font-black" style={{ color: step.color }}>
+                  {Math.round(((activeStep + 1) / MEKKI_STEPS.length) * 100)}%
+                </div>
+                <p className="text-xs text-slate-500">完了 / done</p>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Controls */}
+        <div className="flex items-center justify-center gap-3">
+          <button
+            onClick={() => { setIsPlaying(false); setActiveStep(0) }}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700"
+          >
+            <RotateCcw size={15} /> リセット
+          </button>
+          <button
+            onClick={() => setActiveStep(p => Math.max(0, p - 1))}
+            disabled={activeStep === 0}
+            className="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700 disabled:opacity-30"
+          >
+            ← 前へ
+          </button>
+          <button
+            onClick={() => setIsPlaying(p => !p)}
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-white transition-all text-sm"
+            style={{ backgroundColor: isPlaying ? "#ef4444" : "#6366f1", boxShadow: `0 4px 14px ${isPlaying ? "#ef444440" : "#6366f140"}` }}
+          >
+            {isPlaying ? <><Pause size={16} /> 停止</> : <><Play size={16} fill="white" /> {activeStep === MEKKI_STEPS.length - 1 ? "繰り返し" : "自動再生"}</>}
+          </button>
+          <button
+            onClick={() => setActiveStep(p => Math.min(MEKKI_STEPS.length - 1, p + 1))}
+            disabled={activeStep === MEKKI_STEPS.length - 1}
+            className="flex items-center gap-1 px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700 disabled:opacity-30"
+          >
+            次へ <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 const PROCESS_STEPS = [
   {
@@ -331,6 +527,7 @@ export default function Home() {
       </section>
 
       <ProcessLane />
+      <MekkiProcessSection />
 
       {/* Features Section */}
       <section className="py-24 bg-background">
@@ -345,74 +542,123 @@ export default function Home() {
             initial="hidden"
             whileInView="show"
             viewport={{ once: true, margin: "-100px" }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {/* Feature 1 */}
             <motion.div variants={itemVariants}>
-              <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-primary shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="bg-primary/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-primary">
-                    <BookOpen size={28} />
-                  </div>
-                  <CardTitle className="text-xl text-slate-800">Materi Teori</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-sm">
-                    Pelajari konsep dasar penyepuhan logam, reaksi di anoda & katoda, dan prinsip arus listrik.
-                  </CardDescription>
-                </CardContent>
-              </Card>
+              <Link href="/simulasi">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-primary shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-primary/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-primary">
+                      <Activity size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">Live Simulasi</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      Atur tegangan, arus, waktu, dan jenis logam dalam sel elektrolisis virtual dan lihat hasilnya secara real-time.
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
             </motion.div>
 
             {/* Feature 2 */}
             <motion.div variants={itemVariants}>
-              <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-accent shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="bg-accent/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-accent">
-                    <Activity size={28} />
-                  </div>
-                  <CardTitle className="text-xl text-slate-800">Live Simulasi</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-sm">
-                    Atur tegangan, arus, waktu, dan jenis logam dalam sel elektrolisis virtual dan lihat hasilnya.
-                  </CardDescription>
-                </CardContent>
-              </Card>
+              <Link href="/kalkulator">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-accent shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-accent/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-accent">
+                      <Calculator size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">Kalkulator Faraday</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      Hitung massa endapan dan ketebalan lapisan menggunakan rumus Hukum Faraday secara instan.
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
             </motion.div>
 
             {/* Feature 3 */}
             <motion.div variants={itemVariants}>
-              <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-secondary shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="bg-secondary/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-secondary">
-                    <Calculator size={28} />
-                  </div>
-                  <CardTitle className="text-xl text-slate-800">Kalkulator Faraday</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-sm">
-                    Hitung massa endapan dan ketebalan lapisan menggunakan rumus Hukum Faraday secara instan.
-                  </CardDescription>
-                </CardContent>
-              </Card>
+              <Link href="/kuis">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-secondary shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-secondary/10 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-secondary">
+                      <ShieldCheck size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">Kuis Evaluasi</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      Uji pemahamanmu tentang materi dan perhitungan elektroplating melalui kuis interaktif.
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
             </motion.div>
 
-            {/* Feature 4 */}
+            {/* Feature 4 — Mekki Test */}
             <motion.div variants={itemVariants}>
-              <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-purple-500 shadow-lg hover:shadow-xl">
-                <CardHeader>
-                  <div className="bg-purple-100 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-purple-600">
-                    <ShieldCheck size={28} />
-                  </div>
-                  <CardTitle className="text-xl text-slate-800">Kuis Evaluasi</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <CardDescription className="text-sm">
-                    Uji pemahamanmu tentang materi dan perhitungan elektroplating melalui kuis interaktif.
-                  </CardDescription>
-                </CardContent>
-              </Card>
+              <Link href="/mekki-test">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-indigo-500 shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-indigo-100 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-indigo-600">
+                      <FlaskConical size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">めっきテスト <span className="text-sm font-normal text-slate-500">(Mekki Test)</span></CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      10問の日本語めっき知識テスト。安全、化学、品質管理を含む。<br />
+                      <span className="text-xs">10-question Japanese mekki knowledge test covering safety, chemistry & QC.</span>
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
+            </motion.div>
+
+            {/* Feature 5 — Safety */}
+            <motion.div variants={itemVariants}>
+              <Link href="/safety">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-red-500 shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-red-100 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-red-600">
+                      <ShieldAlert size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">安全・薬品マニュアル <span className="text-sm font-normal text-slate-500">(Safety)</span></CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      薬品の安全取り扱い、応急処置、PPE一覧。<br />
+                      <span className="text-xs">Chemical safety, first aid, PPE guide for mekki workplace.</span>
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
+            </motion.div>
+
+            {/* Feature 6 — UV Scanner */}
+            <motion.div variants={itemVariants}>
+              <Link href="/simulasi">
+                <Card className="h-full hover:-translate-y-2 transition-transform duration-300 border-t-4 border-t-purple-500 shadow-lg hover:shadow-xl cursor-pointer">
+                  <CardHeader>
+                    <div className="bg-purple-100 w-14 h-14 rounded-2xl flex items-center justify-center mb-4 text-purple-600">
+                      <Microscope size={28} />
+                    </div>
+                    <CardTitle className="text-xl text-slate-800">UV 膜厚測定 <span className="text-sm font-normal text-slate-500">(Thickness)</span></CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CardDescription className="text-sm">
+                      蛍光X線法による皮膜厚さ測定シミュレーション。PASS/FAIL判定付き。<br />
+                      <span className="text-xs">Simulated XRF film thickness measurement with pass/fail chart.</span>
+                    </CardDescription>
+                  </CardContent>
+                </Card>
+              </Link>
             </motion.div>
           </motion.div>
         </div>
