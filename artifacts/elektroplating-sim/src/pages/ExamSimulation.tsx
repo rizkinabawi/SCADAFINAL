@@ -61,7 +61,7 @@ function gradeFromScore(score: number): { grade: Grade; label: string; color: st
 
 // ─── Visual Components ────────────────────────────────────────────────────────
 
-function Gauge({ value, min, max, label, unit, color }: { value: number; min: number; max: number; label: string; unit: string; color: string }) {
+function SpeedMeter({ value, min, max, label, unit, color }: { value: number; min: number; max: number; label: string; unit: string; color: string }) {
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min)))
   const angle = -135 + pct * 270
   return (
@@ -630,9 +630,9 @@ export default function ExamSimulation() {
                 {/* Live gauges during run (step 4) */}
                 {currentStep === 4 && isRunning && (
                   <div className="flex gap-4 mt-4">
-                    <Gauge value={s4.voltage} min={0} max={metal.maxV * 1.5} label="Voltase" unit="V" color="#facc15" />
-                    <Gauge value={s4.current} min={0} max={10} label="Arus" unit="A" color="#f97316" />
-                    <Gauge value={s4.temp} min={0} max={90} label="Suhu" unit="°C" color="#ef4444" />
+                    <SpeedMeter value={s4.voltage} min={0} max={metal.maxV * 1.5} label="Voltase" unit="V" color="#facc15" />
+                    <SpeedMeter value={s4.current} min={0} max={10} label="Arus" unit="A" color="#f97316" />
+                    <SpeedMeter value={s4.temp} min={0} max={90} label="Suhu" unit="°C" color="#ef4444" />
                   </div>
                 )}
 

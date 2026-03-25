@@ -2,7 +2,7 @@
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Contains an electroplating learning simulation website (Simulasi Elektroplating) with interactive lessons, simulation, calculator, and quiz.
+pnpm workspace monorepo using TypeScript. Contains an electroplating learning simulation website (Simulasi Elektroplating) with interactive lessons, simulation, calculator, quiz, final exam simulation, glossary, and bilingual Indonesian/Japanese language switching.
 
 ## Stack
 
