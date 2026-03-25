@@ -1,0 +1,172 @@
+Update process order to:
+
+[Loading]
+→ Dasshi (脱脂)
+→ Denkai Dasshi (電解脱脂)
+→ Sansen (酸洗)
+→ Mekki (めっき / Electroplating)
+→ Kasseika (活性化)
+→ Irodzuke (色付け / Coloring)
+→ Shiage (仕上げ)
+→ Drying (乾燥)
+
+Ensure:
+- Visual lane follows this exact order
+- Item moves sequentially between processes
+
+========================================
+2. DIALOG CONTROL PANEL (FOR CRITICAL PROCESS)
+
+For these processes:
+- Denkai Dasshi
+- Mekki
+
+Add a MODAL / DIALOG panel when clicked:
+
+Inside dialog:
+
+Controls:
+- Voltage (V)
+- Current (A)
+- Time (seconds)
+
+UI:
+- Slider + numeric input
+- Live value display
+- Confirm / Apply button
+
+Behavior:
+- Settings saved per process
+- Affect simulation immediately after applied
+
+========================================
+3. GLOBAL TOP INDICATOR PANEL
+
+Add a fixed top monitoring panel (like SCADA dashboard)
+
+Display for EACH process:
+
+- pH value
+- Temperature (°C)
+- Current (A)
+- Status (Idle / Running / Done / Error)
+
+UI:
+- Compact cards per process
+- Color indicator:
+   - Green = normal
+   - Yellow = warning
+   - Red = error
+
+pH behavior:
+- Sansen → acidic (low pH)
+- Kasseika → controlled pH
+- Others → neutral-ish
+
+========================================
+4. COLOR SELECTION (AT START)
+
+Before simulation starts:
+
+Add a selection step:
+- Choose plating color:
+   - Gold
+   - Chrome
+   - Black
+   - Custom
+
+Store selection globally.
+
+Apply result:
+- Affect Irodzuke (coloring animation)
+- Affect final product appearance
+
+========================================
+5. REAL CALCULATION SYSTEM (CORE FEATURE)
+
+Implement realistic plating result calculation.
+
+Final coating result must depend on:
+
+- Voltage (V)
+- Current (A)
+- Time (t)
+- Temperature
+- Process correctness
+
+Basic logic:
+
+Thickness ∝ Current × Time
+
+Quality rules:
+- Low current → thin coating
+- High current → rough/defect
+- Wrong temperature → unstable result
+- Incorrect sequence → penalty
+
+Output result:
+
+- Thickness (μm)
+- Quality score (0–100)
+- Status:
+   - Excellent
+   - Good
+   - Poor
+   - Failed
+
+========================================
+6. VISUAL FEEDBACK BASED ON RESULT
+
+After Mekki + Irodzuke:
+
+- Good result → smooth shiny surface
+- Bad result → dull / uneven / defect texture
+- Over-process → burnt effect
+
+========================================
+7. PROCESS STATUS SYSTEM
+
+Each process must have:
+
+- Status:
+   - Idle
+   - Running
+   - Completed
+   - Error
+
+- Animated indicator
+- Progress bar
+
+========================================
+8. SYNCHRONIZATION
+
+Ensure:
+
+- Top indicator panel updates in real-time
+- Dialog settings affect simulation instantly
+- All parameters are stored globally (Zustand or similar)
+
+========================================
+9. UI STYLE
+
+- Industrial control system (SCADA style)
+- Dark background
+- Neon indicators
+- Clean technical layout
+
+========================================
+10. COMPONENTS TO UPDATE
+
+- ProductionLane (update flow)
+- ProcessCard (add status + click dialog)
+- ControlDialog (new)
+- TopIndicatorPanel (new)
+- ResultEngine (new calculation logic)
+
+========================================
+IMPORTANT RULES
+
+- Do NOT remove existing simulation
+- Only enhance and correct
+- Keep animations smooth
+- Keep code modular
