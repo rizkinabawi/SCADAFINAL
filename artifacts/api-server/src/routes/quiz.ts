@@ -129,6 +129,76 @@ const QUIZ_QUESTIONS: Question[] = [
     explanation:
       "Variabel 'n' adalah jumlah elektron yang diperlukan untuk mereduksi satu ion logam menjadi atom logam netral. Contoh: Cu²⁺ + 2e⁻ → Cu, jadi n=2 untuk tembaga. Ag⁺ + e⁻ → Ag, jadi n=1 untuk perak.",
   },
+  {
+    id: "q9",
+    question: "Rumus untuk menghitung molaritas (M) larutan elektrolit adalah...",
+    options: [
+      "M = massa × volume / Mm",
+      "M = (massa / Mm) / volume dalam liter",
+      "M = Mm × volume / massa",
+      "M = massa / (Mm × volume)",
+    ],
+    category: "calculation",
+    correctIndex: 1,
+    explanation:
+      "Molaritas dihitung dengan: M = n/V, di mana n = jumlah mol zat (n = massa/Mm) dan V adalah volume larutan dalam liter. Jadi M = (massa / Mm) / V. Satuannya adalah mol/L atau disimbolkan M.",
+  },
+  {
+    id: "q10",
+    question: "Larutan HCl pekat memiliki kadar 37%, densitas 1,19 g/mL, dan Mm = 36,46 g/mol. Berapakah molaritasnya?",
+    options: [
+      "Sekitar 6,1 mol/L",
+      "Sekitar 9,0 mol/L",
+      "Sekitar 12,1 mol/L",
+      "Sekitar 18,4 mol/L",
+    ],
+    category: "calculation",
+    correctIndex: 2,
+    explanation:
+      "Menggunakan rumus M = (% × ρ × 10) / Mm = (37 × 1,19 × 10) / 36,46 = 440,3 / 36,46 ≈ 12,1 mol/L. Rumus ini berlaku untuk mengkonversi % massa dan densitas menjadi molaritas.",
+  },
+  {
+    id: "q11",
+    question: "Berapa % massa NaOH jika 40 gram NaOH dilarutkan dalam 360 gram air?",
+    options: [
+      "10%",
+      "11,1%",
+      "40%",
+      "25%",
+    ],
+    category: "calculation",
+    correctIndex: 0,
+    explanation:
+      "% massa = (massa zat / massa larutan) × 100%. Massa larutan = 40g NaOH + 360g air = 400g. Jadi % = (40/400) × 100% = 10%. Perhatikan bahwa massa larutan adalah massa total (zat + pelarut), bukan hanya pelarutnya.",
+  },
+  {
+    id: "q12",
+    question: "Mengapa konsentrasi larutan elektrolit yang terlalu rendah dalam bak elektroplating akan menurunkan kualitas lapisan?",
+    options: [
+      "Karena larutan menjadi terlalu pekat dan sulit diaduk",
+      "Karena kekurangan ion logam di larutan membuat pengendapan tidak merata dan efisiensi arus menurun",
+      "Karena listrik tidak dapat mengalir dalam larutan encer",
+      "Karena konsentrasi rendah meningkatkan suhu larutan",
+    ],
+    category: "practical",
+    correctIndex: 1,
+    explanation:
+      "Konsentrasi larutan elektrolit menentukan jumlah ion logam yang tersedia. Jika terlalu encer, ion logam di sekitar katoda cepat habis (deplesi), menyebabkan arus turun, lapisan tidak merata, berpori, dan bisa timbul endapan hidrogen. Konsentrasi optimal menjaga pasokan ion tetap stabil.",
+  },
+  {
+    id: "q13",
+    question: "Satuan molaritas yang benar adalah...",
+    options: [
+      "gram per liter (g/L)",
+      "mol per mililiter (mol/mL)",
+      "mol per liter (mol/L atau M)",
+      "gram per mol (g/mol)",
+    ],
+    category: "basics",
+    correctIndex: 2,
+    explanation:
+      "Molaritas (M) menyatakan jumlah mol zat terlarut dalam setiap 1 liter larutan. Satuannya adalah mol/L, sering ditulis sebagai M (molar). Misalnya: larutan 0,5 M NaCl berarti terdapat 0,5 mol NaCl dalam setiap 1 liter larutan.",
+  },
 ];
 
 router.get("/questions", (_req, res) => {
