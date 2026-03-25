@@ -1,8 +1,268 @@
+import { useState, useEffect, useRef } from "react"
 import { Link } from "wouter"
-import { motion } from "framer-motion"
-import { ArrowRight, BookOpen, Activity, Calculator, ShieldCheck } from "lucide-react"
+import { motion, AnimatePresence } from "framer-motion"
+import { ArrowRight, BookOpen, Activity, Calculator, ShieldCheck, Play, Pause, RotateCcw, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+const PROCESS_STEPS = [
+  {
+    id: 1,
+    name: "Pembersihan Mekanik",
+    nameEn: "Mechanical Cleaning",
+    description: "Menghilangkan kotoran, karat, dan goresan kasar dari permukaan benda kerja menggunakan amplas atau sikat kawat.",
+    icon: "🧹",
+    color: "#f59e0b",
+    bgColor: "#fef3c7",
+    borderColor: "#f59e0b",
+    details: ["Pengamplasan (grinding)", "Pemolesan (polishing)", "Sandblasting"],
+  },
+  {
+    id: 2,
+    name: "Degreasing",
+    nameEn: "Chemical Degreasing",
+    description: "Menghilangkan minyak, lemak, dan kontaminan organik dari permukaan menggunakan larutan alkali panas.",
+    icon: "🧪",
+    color: "#8b5cf6",
+    bgColor: "#ede9fe",
+    borderColor: "#8b5cf6",
+    details: ["Larutan NaOH 50–80 g/L", "Suhu 60–80°C", "Waktu 5–15 menit"],
+  },
+  {
+    id: 3,
+    name: "Bilas Air Bersih",
+    nameEn: "Water Rinse",
+    description: "Membilas sisa larutan alkali agar tidak terbawa ke tahap berikutnya dan mencemari larutan lain.",
+    icon: "💧",
+    color: "#0ea5e9",
+    bgColor: "#e0f2fe",
+    borderColor: "#0ea5e9",
+    details: ["Air deionisasi", "Bilas 2–3 kali", "Pemeriksaan pH netral"],
+  },
+  {
+    id: 4,
+    name: "Aktivasi (Pickling)",
+    nameEn: "Acid Activation",
+    description: "Menghilangkan lapisan oksida pasif pada permukaan logam menggunakan asam, sehingga permukaan aktif dan siap dilapisi.",
+    icon: "⚗️",
+    color: "#ef4444",
+    bgColor: "#fee2e2",
+    borderColor: "#ef4444",
+    details: ["H₂SO₄ atau HCl encer", "Suhu ruangan", "Waktu 1–5 menit"],
+  },
+  {
+    id: 5,
+    name: "Bilas Air Bersih",
+    nameEn: "Water Rinse",
+    description: "Membilas sisa asam sebelum masuk ke bak elektroplating untuk mencegah kontaminasi larutan elektrolit.",
+    icon: "💧",
+    color: "#0ea5e9",
+    bgColor: "#e0f2fe",
+    borderColor: "#0ea5e9",
+    details: ["Air deionisasi", "Bilas menyeluruh", "Cek kontaminasi asam"],
+  },
+  {
+    id: 6,
+    name: "Elektroplating",
+    nameEn: "Electroplating Bath",
+    description: "Benda kerja dicelup ke bak elektrolit dan dihubungkan sebagai katoda. Arus DC mengalir sehingga ion logam mengendap di permukaan benda.",
+    icon: "⚡",
+    color: "#10b981",
+    bgColor: "#d1fae5",
+    borderColor: "#10b981",
+    details: ["Tegangan: 2–24 V DC", "Waktu sesuai ketebalan", "Monitoring arus & suhu"],
+    isMain: true,
+  },
+  {
+    id: 7,
+    name: "Bilas Akhir",
+    nameEn: "Final Rinse",
+    description: "Membilas sisa larutan elektrolit dari permukaan lapisan baru untuk mencegah noda dan reaksi lanjutan.",
+    icon: "💧",
+    color: "#0ea5e9",
+    bgColor: "#e0f2fe",
+    borderColor: "#0ea5e9",
+    details: ["Air panas & dingin", "Bilas counter-current", "Recovery larutan"],
+  },
+  {
+    id: 8,
+    name: "Pengeringan",
+    nameEn: "Drying",
+    description: "Mengeringkan benda kerja dengan cepat menggunakan udara panas atau oven untuk mencegah noda air pada lapisan.",
+    icon: "🌡️",
+    color: "#f97316",
+    bgColor: "#ffedd5",
+    borderColor: "#f97316",
+    details: ["Oven 60–80°C", "Atau blower udara panas", "Waktu 10–30 menit"],
+  },
+  {
+    id: 9,
+    name: "Inspeksi & QC",
+    nameEn: "Quality Control",
+    description: "Memeriksa kualitas lapisan meliputi ketebalan, kerataan, kilap, daya rekat, dan ketahanan terhadap korosi.",
+    icon: "🔬",
+    color: "#6366f1",
+    bgColor: "#e0e7ff",
+    borderColor: "#6366f1",
+    details: ["Uji ketebalan (µm)", "Uji adhesi", "Uji korosi (salt spray)"],
+  },
+]
+
+function ProcessLane() {
+  const [activeStep, setActiveStep] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const step = PROCESS_STEPS[activeStep]
+
+  useEffect(() => {
+    if (isPlaying) {
+      intervalRef.current = setInterval(() => {
+        setActiveStep(prev => {
+          if (prev >= PROCESS_STEPS.length - 1) {
+            setIsPlaying(false)
+            return prev
+          }
+          return prev + 1
+        })
+      }, 2200)
+    } else {
+      if (intervalRef.current) clearInterval(intervalRef.current)
+    }
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+  }, [isPlaying])
+
+  const handleReset = () => {
+    setIsPlaying(false)
+    setActiveStep(0)
+  }
+
+  return (
+    <section className="py-20 bg-slate-900 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-white mb-3">Alur Proses Elektroplating</h2>
+          <p className="text-slate-400 max-w-2xl mx-auto">Ikuti urutan langkah-langkah standar industri dalam proses pelapisan logam secara elektrolitik.</p>
+        </div>
+
+        {/* Step Lane */}
+        <div className="relative mb-10 overflow-x-auto pb-4">
+          <div className="flex items-center min-w-max mx-auto px-4" style={{ width: 'max-content' }}>
+            {PROCESS_STEPS.map((s, idx) => (
+              <div key={s.id} className="flex items-center">
+                <button
+                  onClick={() => { setIsPlaying(false); setActiveStep(idx) }}
+                  className="flex flex-col items-center group focus:outline-none"
+                >
+                  <div
+                    className="relative w-14 h-14 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 border-2"
+                    style={{
+                      backgroundColor: activeStep === idx ? s.color : activeStep > idx ? `${s.color}40` : '#1e293b',
+                      borderColor: activeStep >= idx ? s.color : '#334155',
+                      boxShadow: activeStep === idx ? `0 0 20px ${s.color}60` : 'none',
+                      transform: activeStep === idx ? 'scale(1.15)' : 'scale(1)',
+                    }}
+                  >
+                    <span>{s.icon}</span>
+                    {activeStep > idx && (
+                      <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center text-[10px] text-white font-bold">✓</div>
+                    )}
+                  </div>
+                  <div className="mt-2 text-center w-20">
+                    <p className={`text-[10px] font-semibold leading-tight transition-colors ${activeStep === idx ? 'text-white' : 'text-slate-500'}`}>{s.name}</p>
+                  </div>
+                </button>
+                {idx < PROCESS_STEPS.length - 1 && (
+                  <div className="w-8 h-0.5 mx-1 mt-[-18px] transition-all duration-500"
+                    style={{ backgroundColor: activeStep > idx ? PROCESS_STEPS[idx].color : '#334155' }}>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Detail Card */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeStep}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.3 }}
+            className="rounded-2xl p-6 md:p-8 border mb-8"
+            style={{ backgroundColor: `${step.color}15`, borderColor: `${step.color}40` }}
+          >
+            <div className="flex flex-col md:flex-row gap-6 items-start">
+              <div className="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl shrink-0 border-2"
+                style={{ backgroundColor: step.bgColor, borderColor: step.borderColor }}>
+                {step.icon}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-1">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: step.color }}>
+                    Langkah {step.id} / {PROCESS_STEPS.length}
+                  </span>
+                  {step.isMain && (
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-400 text-yellow-900">⭐ Proses Utama</span>
+                  )}
+                </div>
+                <h3 className="text-xl font-bold text-white mb-1">{step.name}</h3>
+                <p className="text-xs text-slate-400 mb-3">{step.nameEn}</p>
+                <p className="text-slate-300 text-sm leading-relaxed mb-4">{step.description}</p>
+                <div className="flex flex-wrap gap-2">
+                  {step.details.map((d, i) => (
+                    <span key={i} className="text-xs px-3 py-1 rounded-full font-medium border" style={{ color: step.color, borderColor: `${step.color}50`, backgroundColor: `${step.color}15` }}>
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {/* Progress */}
+              <div className="text-right shrink-0">
+                <div className="text-4xl font-black" style={{ color: step.color }}>
+                  {Math.round(((activeStep + 1) / PROCESS_STEPS.length) * 100)}%
+                </div>
+                <p className="text-xs text-slate-500">selesai</p>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Controls */}
+        <div className="flex items-center justify-center gap-3">
+          <button
+            onClick={handleReset}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700"
+          >
+            <RotateCcw size={15} /> Reset
+          </button>
+          <button
+            onClick={() => setActiveStep(p => Math.max(0, p - 1))}
+            disabled={activeStep === 0}
+            className="px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700 disabled:opacity-30"
+          >
+            ← Sebelumnya
+          </button>
+          <button
+            onClick={() => setIsPlaying(p => !p)}
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl font-semibold text-white transition-all text-sm"
+            style={{ backgroundColor: isPlaying ? '#ef4444' : '#10b981', boxShadow: `0 4px 14px ${isPlaying ? '#ef444440' : '#10b98140'}` }}
+          >
+            {isPlaying ? <><Pause size={16} /> Pause</> : <><Play size={16} fill="white" /> {activeStep === PROCESS_STEPS.length - 1 ? 'Ulangi' : 'Auto Play'}</>}
+          </button>
+          <button
+            onClick={() => setActiveStep(p => Math.min(PROCESS_STEPS.length - 1, p + 1))}
+            disabled={activeStep === PROCESS_STEPS.length - 1}
+            className="flex items-center gap-1 px-4 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 transition-all text-sm border border-slate-700 disabled:opacity-30"
+          >
+            Berikutnya <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 export default function Home() {
   const containerVariants = {
@@ -69,6 +329,8 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      <ProcessLane />
 
       {/* Features Section */}
       <section className="py-24 bg-background">
