@@ -101,4 +101,21 @@
   input[type=range]:focus {
     @apply outline-none ring-2 ring-primary/20 ring-offset-2 ring-offset-background;
   }
+
+  /* ── Custom scrollbar — global (light pages) ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* ── SCADA page scrollbar (dark) ── */
+  .scada-scroll::-webkit-scrollbar { height: 5px; }
+  .scada-scroll::-webkit-scrollbar-track { background: #0f172a; border-radius: 99px; }
+  .scada-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+  .scada-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+  .scada-log-scroll::-webkit-scrollbar { width: 4px; }
+  .scada-log-scroll::-webkit-scrollbar-track { background: transparent; }
+  .scada-log-scroll::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
+  .scada-log-scroll::-webkit-scrollbar-thumb:hover { background: #334155; }
 }
