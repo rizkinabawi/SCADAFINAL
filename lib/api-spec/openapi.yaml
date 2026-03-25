@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Electroplating Simulation API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: simulation
+    description: Electroplating simulation operations
+  - name: quiz
+    description: Quiz operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,57 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /simulation/calculate:
+    post:
+      operationId: calculateElectroplating
+      tags: [simulation]
+      summary: Calculate electroplating result
+      description: Calculate mass deposited using Faraday's law
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationInput"
+      responses:
+        "200":
+          description: Calculation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+  /quiz/questions:
+    get:
+      operationId: getQuizQuestions
+      tags: [quiz]
+      summary: Get quiz questions
+      responses:
+        "200":
+          description: List of quiz questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizQuestion"
+  /quiz/submit:
+    post:
+      operationId: submitQuizAnswer
+      tags: [quiz]
+      summary: Submit a quiz answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizAnswerInput"
+      responses:
+        "200":
+          description: Answer result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizAnswerResult"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +87,97 @@ components:
           type: string
       required:
         - status
-
+    SimulationInput:
+      type: object
+      properties:
+        voltage:
+          type: number
+          description: Voltage in volts
+        current:
+          type: number
+          description: Current in amperes
+        timeSeconds:
+          type: number
+          description: Time in seconds
+        metalType:
+          type: string
+          enum: [gold, silver, nickel, copper, zinc]
+          description: Type of metal to plate
+        concentration:
+          type: number
+          description: Electrolyte concentration (0-100%)
+      required:
+        - voltage
+        - current
+        - timeSeconds
+        - metalType
+        - concentration
+    SimulationResult:
+      type: object
+      properties:
+        massDeposited:
+          type: number
+          description: Mass deposited in grams
+        thicknessMicrons:
+          type: number
+          description: Estimated thickness in microns
+        efficiency:
+          type: number
+          description: Current efficiency percentage (0-100)
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Any warnings about the simulation parameters
+        energyUsedJoules:
+          type: number
+          description: Energy used in joules
+      required:
+        - massDeposited
+        - thicknessMicrons
+        - efficiency
+        - warnings
+        - energyUsedJoules
+    QuizQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        category:
+          type: string
+          enum: [basics, chemistry, calculation, practical]
+      required:
+        - id
+        - question
+        - options
+        - category
+    QuizAnswerInput:
+      type: object
+      properties:
+        questionId:
+          type: string
+        selectedOption:
+          type: integer
+          description: Index of selected answer (0-based)
+      required:
+        - questionId
+        - selectedOption
+    QuizAnswerResult:
+      type: object
+      properties:
+        correct:
+          type: boolean
+        explanation:
+          type: string
+        correctOptionIndex:
+          type: integer
+      required:
+        - correct
+        - explanation
+        - correctOptionIndex

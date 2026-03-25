@@ -1,0 +1,16 @@
+packages:
+  "framer-motion": "For smooth page transitions and interactive animations of ions moving in the electroplating cell"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes safely"
+
+images:
+  - path: "artifacts/elektroplating-sim/public/images/hero-bg.png"
+    description: "Abstract scientific background featuring glowing teal and blue geometric nodes, network lines, and soft light leaks, conveying a modern chemistry and electricity theme."
+    aspect_ratio: "16:9"
+  - path: "artifacts/elektroplating-sim/public/images/pattern-bg.png"
+    description: "Subtle, seamless light gray background pattern with faint hexagonal and molecular structures for scientific depth."
+    aspect_ratio: "1:1"
+
+notes:
+  - "Assuming @workspace/api-client-react hooks are correctly generated and available."
+  - "Simulation visual requires framer-motion to animate particles between electrodes."
