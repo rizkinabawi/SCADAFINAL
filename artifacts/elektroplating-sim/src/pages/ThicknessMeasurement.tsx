@@ -226,34 +226,57 @@ export default function ThicknessMeasurement() {
 
   const addLog = (msg: string) => setMeasureLog(l => [msg, ...l].slice(0, 30))
 
-  // Parse pasted data
+  // Auto-load from sessionStorage when navigated from ResultPanel
+  useEffect(() => {
+    try {
+      const stored = sessionStorage.getItem("plating_result")
+      if (stored) {
+        const data = JSON.parse(stored) as Record<string, unknown>
+        sessionStorage.removeItem("plating_result")
+        if (data.partType || data.material) {
+          applyPlatedData(data)
+          addLog("✓ Data otomatis dimuat dari halaman hasil produksi")
+        }
+      }
+    } catch { /* ignore */ }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Parse pasted data — supports full report text OR raw JSON
   const parsePaste = () => {
     setParseError("")
     try {
-      const data = JSON.parse(pasteRaw)
+      // Extract JSON block from text (handles case where user pastes entire report)
+      let rawStr = pasteRaw.trim()
+      const jsonBlock = rawStr.match(/\{[\s\S]*\}/)
+      if (jsonBlock) rawStr = jsonBlock[0]
+
+      const data = JSON.parse(rawStr)
       if (!data.partType && !data.material) {
-        // Try to extract from plain text
         throw new Error("Format tidak dikenali")
       }
-      setPlatedData({
-        partType: data.partType || "Unknown Part",
-        material: data.material || platingId,
-        thickness: data.thickness ?? data.actualThickness ?? 10,
-        qualityScore: data.qualityScore ?? 80,
-        status: data.status ?? "Good",
-        voltage: data.voltage ?? 12,
-        current: data.current ?? 3,
-        time: data.time ?? 600,
-        plateColor: data.plateColor ?? "#64748b",
-      })
-      // Auto-select plating type from material
-      const matched = PLATING_TYPES.find(p => p.id === (data.material ?? "").toLowerCase())
-      if (matched) setPlatingId(matched.id)
-      setStep("setup")
-      addLog("✓ Data berhasil diimpor dari hasil plating")
+      applyPlatedData(data)
     } catch {
-      setParseError("Format data tidak valid. Pastikan Anda menyalin data JSON dari hasil simulasi plating.")
+      setParseError("Format data tidak valid. Salin seluruh teks hasil (termasuk bagian JSON di bawah), atau salin hanya blok JSON-nya saja.")
     }
+  }
+
+  const applyPlatedData = (data: Record<string, unknown>) => {
+    setPlatedData({
+      partType: String(data.partType ?? "Unknown Part"),
+      material: String(data.material ?? platingId),
+      thickness: Number(data.thickness ?? data.actualThickness ?? 10),
+      qualityScore: Number(data.qualityScore ?? 80),
+      status: String(data.status ?? "Good"),
+      voltage: Number(data.voltage ?? 12),
+      current: Number(data.current ?? 3),
+      time: Number(data.time ?? 600),
+      plateColor: String(data.plateColor ?? "#64748b"),
+    })
+    // Auto-select plating type from material
+    const matched = PLATING_TYPES.find(p => p.id === String(data.material ?? "").toLowerCase())
+    if (matched) setPlatingId(matched.id)
+    setStep("setup")
+    addLog("✓ Data berhasil diimpor dari hasil plating")
   }
 
   const skipPaste = () => {
