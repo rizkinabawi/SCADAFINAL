@@ -1,728 +1,681 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import {
-  CheckCircle2, XCircle, Play, Square, RotateCcw, Zap,
-  AlertTriangle, Activity, Clock, Download, ChevronDown, ChevronUp,
-  Search, Filter, SkipForward
-} from "lucide-react"
+import { Eye, CheckCircle2, XCircle, Clock, RotateCcw, Award, AlertTriangle, ChevronRight } from "lucide-react"
 
-// ════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════
 // TYPES
-// ════════════════════════════════════════════════════════════
-type QCResult  = "OK" | "NG"
-type RunMode   = "idle" | "running" | "paused" | "done"
-type PartPhase = "waiting" | "entering" | "scanning" | "sorting" | "cleared"
+// ═══════════════════════════════════════════
+type PartShape  = "washer" | "hex" | "plate" | "ring"
+type PlateType  = "gold" | "chrome" | "zinc" | "black"
+type DefectKind = "dot" | "scratch" | "cluster"
+type Phase      = "intro" | "ready" | "testing" | "feedback" | "result"
 
-interface QCRecord {
+interface Defect {
+  kind: DefectKind
+  x: number; y: number          // 0–1 relative to 200×200 box
+  x2?: number; y2?: number      // for scratches
+  r?: number                    // dot radius px
+  opacity: number               // 0.28–0.55
+}
+
+interface TestItem {
   id: number
-  partNo: string
-  timestamp: string
-  result: QCResult
-  defectType?: string
-  kotoran: number      // 0–5  contamination level
-  scanDuration: number // ms
-  thickness: number    // μm
+  isNG: boolean
+  shape: PartShape
+  plate: PlateType
+  defects: Defect[]
+  timeLimit: number  // 5–7 s
 }
 
-interface DefectType { code: string; jp: string; id: string }
+interface Answer {
+  item: TestItem
+  userAnswer: "OK" | "NG" | "timeout"
+  correct: boolean
+  msLeft: number
+}
 
-// ════════════════════════════════════════════════════════════
-// CONSTANTS
-// ════════════════════════════════════════════════════════════
-const DEFECTS: DefectType[] = [
-  { code:"N5",  jp:"表面汚れ",   id:"Kotoran permukaan" },
-  { code:"S2",  jp:"傷",         id:"Goresan" },
-  { code:"U3",  jp:"ムラ",       id:"Tidak merata" },
-  { code:"T4",  jp:"膜厚不足",   id:"Ketebalan kurang" },
-  { code:"B1",  jp:"焼け",       id:"Terbakar" },
-  { code:"P6",  jp:"ピット",     id:"Pori/pit" },
-]
+// ═══════════════════════════════════════════
+// PLATE COLORS
+// ═══════════════════════════════════════════
+const PLATE_META: Record<PlateType, {
+  base: string; hi: string; lo: string; defect: string; label: string
+}> = {
+  gold:   { base:"#c8920a", hi:"#f7d060", lo:"#7a5400", defect:"#3d2800", label:"Gold / 金めっき" },
+  chrome: { base:"#8090a0", hi:"#d0dae4", lo:"#404c58", defect:"#1a2028", label:"Chrome / クロムめっき" },
+  zinc:   { base:"#808878", hi:"#c0c8b8", lo:"#404840", defect:"#181e16", label:"Zinc / 亜鉛めっき" },
+  black:  { base:"#303840", hi:"#606870", lo:"#141820", defect:"#000408", label:"Black Ni / 黒ニッケル" },
+}
 
-const NG_RATE = 0.22 // 22% defect rate
+const TOTAL_ITEMS = 15
 
-function makePart(id: number): QCRecord {
-  const isNG    = Math.random() < NG_RATE
-  const defect  = isNG ? DEFECTS[Math.floor(Math.random() * DEFECTS.length)] : undefined
-  const kotoran = isNG ? Math.floor(Math.random() * 4) + 2 : Math.floor(Math.random() * 2)
-  const now     = new Date()
-  const mm = String(now.getMinutes()).padStart(2,"0")
-  const ss = String(now.getSeconds()).padStart(2,"0")
-  const ms = String(id * 3 % 60).padStart(2,"0")
+// ═══════════════════════════════════════════
+// RANDOM HELPERS
+// ═══════════════════════════════════════════
+const rnd   = (lo: number, hi: number) => lo + Math.random() * (hi - lo)
+const rndI  = (lo: number, hi: number) => Math.floor(rnd(lo, hi + 1))
+const pick  = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]
+
+function makeScratch(): Defect {
+  const x  = rnd(0.1, 0.85), y  = rnd(0.1, 0.85)
+  const len = rnd(0.06, 0.22)
+  const ang = rnd(0, Math.PI)
   return {
-    id,
-    partNo:  `P-${String(id).padStart(3,"0")}`,
-    timestamp: `${String(now.getHours()).padStart(2,"0")}:${mm}:${ms}`,
-    result:    isNG ? "NG" : "OK",
-    defectType: defect ? `${defect.code} · ${defect.jp}` : undefined,
-    kotoran,
-    scanDuration: 800 + Math.floor(Math.random()*400),
-    thickness: parseFloat((3 + Math.random()*4).toFixed(2)),
+    kind: "scratch", x, y,
+    x2: x + Math.cos(ang) * len,
+    y2: y + Math.sin(ang) * len,
+    opacity: rnd(0.32, 0.52),
   }
 }
 
-// ════════════════════════════════════════════════════════════
-// BELT ANIMATION
-// ════════════════════════════════════════════════════════════
-function ConveyorBelt({ running }:{ running:boolean }) {
-  return (
-    <div className="absolute inset-x-0 bottom-0 h-4 overflow-hidden rounded-b-xl">
-      <div className="h-full flex">
-        {Array.from({length:30},(_,i) => (
-          <motion.div key={i} className="w-6 h-full border-r border-slate-700/60 shrink-0"
-            style={{ backgroundColor: i%2===0?"#1e293b":"#0f172a" }}
-            animate={running?{ x:[0,-24] }:{ x:0 }}
-            transition={{ duration:.4, repeat:running?Infinity:0, ease:"linear", delay:0 }}/>
+function makeDot(inside: (x: number, y: number) => boolean): Defect {
+  let x: number, y: number, tries = 0
+  do { x = rnd(0.08, 0.92); y = rnd(0.08, 0.92); tries++ } while (!inside(x, y) && tries < 30)
+  return { kind: "dot", x, y, r: rnd(1.5, 3.5), opacity: rnd(0.34, 0.56) }
+}
+
+function makeDefects(shape: PartShape, isNG: boolean): Defect[] {
+  if (!isNG) return []
+  const inside = shapeInside(shape)
+  const kind: DefectKind = pick(["dot", "dot", "scratch", "cluster"])
+  if (kind === "scratch") {
+    const n = rndI(1, 2)
+    return Array.from({ length: n }, makeScratch)
+  }
+  if (kind === "cluster") {
+    const cx = rnd(0.2, 0.8), cy = rnd(0.2, 0.8)
+    return Array.from({ length: rndI(2, 4) }, () => ({
+      kind: "dot" as DefectKind,
+      x: cx + rnd(-0.08, 0.08),
+      y: cy + rnd(-0.08, 0.08),
+      r: rnd(1.2, 2.5),
+      opacity: rnd(0.30, 0.50),
+    }))
+  }
+  return Array.from({ length: rndI(1, 3) }, () => makeDot(inside))
+}
+
+function shapeInside(shape: PartShape) {
+  // Returns true if (x,y) in [0,1]×[0,1] is inside the part surface
+  return (x: number, y: number): boolean => {
+    const cx = 0.5, cy = 0.5
+    const dx = x - cx, dy = y - cy
+    const d  = Math.sqrt(dx * dx + dy * dy)
+    if (shape === "washer" || shape === "ring") return d < 0.44 && d > 0.18
+    if (shape === "hex") {
+      // approx hex
+      return d < 0.42 && d > 0.14
+    }
+    // plate — full rect with margin
+    return x > 0.08 && x < 0.92 && y > 0.08 && y < 0.92
+  }
+}
+
+function generateItem(id: number): TestItem {
+  const isNG    = Math.random() < 0.5
+  const shape   = pick<PartShape>(["washer","hex","plate","ring"])
+  const plate   = pick<PlateType>(["gold","chrome","zinc","black"])
+  return {
+    id, isNG, shape, plate,
+    defects: makeDefects(shape, isNG),
+    timeLimit: rnd(5, 7),
+  }
+}
+
+// ═══════════════════════════════════════════
+// SVG PART RENDERER
+// ═══════════════════════════════════════════
+const SIZE = 220  // SVG viewBox size
+
+function PartSVG({ item, frozen }: { item: TestItem; frozen: boolean }) {
+  const m  = PLATE_META[item.plate]
+  const id = `p${item.id}`
+
+  // Defect color - slightly darker than base, not pure black
+  const defectFill = m.defect
+
+  const renderDefect = (d: Defect, i: number) => {
+    const x  = d.x  * SIZE
+    const y  = d.y  * SIZE
+    if (d.kind === "scratch") {
+      const x2 = (d.x2 ?? d.x + 0.1) * SIZE
+      const y2 = (d.y2 ?? d.y) * SIZE
+      // Slightly wavy path
+      const mx = (x + x2) / 2 + (Math.random() - 0.5) * 4
+      const my = (y + y2) / 2 + (Math.random() - 0.5) * 4
+      return (
+        <path key={i}
+          d={`M ${x} ${y} Q ${mx} ${my} ${x2} ${y2}`}
+          stroke={defectFill} strokeWidth={rnd(0.5, 1.2)}
+          strokeLinecap="round" fill="none" opacity={d.opacity}
+          clipPath={`url(#clip-${id})`}/>
+      )
+    }
+    return (
+      <circle key={i} cx={x} cy={y} r={d.r ?? 2.5}
+        fill={defectFill} opacity={d.opacity}
+        clipPath={`url(#clip-${id})`}/>
+    )
+  }
+
+  // ── Washer ──────────────────────────────
+  if (item.shape === "washer") {
+    return (
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
+        <defs>
+          <radialGradient id={`rg-${id}`} cx="38%" cy="30%">
+            <stop offset="0%"   stopColor={m.hi}/>
+            <stop offset="60%"  stopColor={m.base}/>
+            <stop offset="100%" stopColor={m.lo}/>
+          </radialGradient>
+          <clipPath id={`clip-${id}`}>
+            <path d={`M ${SIZE/2} ${SIZE/2} m -${SIZE*0.44} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 ${SIZE*0.88} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 -${SIZE*0.88} 0 M ${SIZE/2} ${SIZE/2} m -${SIZE*0.18} 0 a ${SIZE*0.18} ${SIZE*0.18} 0 1 1 ${SIZE*0.36} 0 a ${SIZE*0.18} ${SIZE*0.18} 0 1 1 -${SIZE*0.36} 0`} fillRule="evenodd"/>
+          </clipPath>
+        </defs>
+        {/* Surface grain lines (subtle texture) */}
+        {Array.from({length:12},(_,i) => (
+          <circle key={i} cx={SIZE/2} cy={SIZE/2} r={SIZE*0.22 + i*5.5}
+            fill="none" stroke={m.hi} strokeWidth={0.3} opacity={0.12} clipPath={`url(#clip-${id})`}/>
         ))}
-      </div>
-      {/* Roller */}
-      <div className="absolute right-0 top-0 w-4 h-full bg-slate-600 rounded-r" />
-      <div className="absolute left-0 top-0 w-4 h-full bg-slate-600 rounded-l" />
-    </div>
-  )
-}
+        {/* Main ring */}
+        <path d={`M ${SIZE/2} ${SIZE/2} m -${SIZE*0.44} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 ${SIZE*0.88} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 -${SIZE*0.88} 0 M ${SIZE/2} ${SIZE/2} m -${SIZE*0.18} 0 a ${SIZE*0.18} ${SIZE*0.18} 0 1 1 ${SIZE*0.36} 0 a ${SIZE*0.18} ${SIZE*0.18} 0 1 1 -${SIZE*0.36} 0`}
+          fillRule="evenodd" fill={`url(#rg-${id})`}/>
+        {/* Edge highlight */}
+        <circle cx={SIZE/2} cy={SIZE/2} r={SIZE*0.44} fill="none" stroke={m.hi} strokeWidth={1.5} opacity={0.5}/>
+        <circle cx={SIZE/2} cy={SIZE/2} r={SIZE*0.18} fill="none" stroke={m.lo} strokeWidth={1} opacity={0.5}/>
+        {/* Defects */}
+        {item.defects.map(renderDefect)}
+      </svg>
+    )
+  }
 
-// ════════════════════════════════════════════════════════════
-// PART VISUAL
-// ════════════════════════════════════════════════════════════
-function PartBox({ result, phase, kotoran, partNo }:
-  { result?:QCResult; phase:PartPhase; kotoran:number; partNo:string }) {
-  const isNG = result === "NG"
-  const borderColor = phase==="scanning" ? "#818cf8" : isNG ? "#ef4444" : result==="OK" ? "#10b981" : "#475569"
-  const bgColor     = phase==="scanning" ? "#1e1b4b80" : isNG ? "#450a0a60" : result==="OK" ? "#022c2260" : "#1e293b"
+  // ── Hex Nut ──────────────────────────────
+  if (item.shape === "hex") {
+    const cx = SIZE/2, cy = SIZE/2, R = SIZE*0.42, r = SIZE*0.16
+    const pts = Array.from({length:6},(_,i) => {
+      const a = (i/6)*Math.PI*2 - Math.PI/6
+      return `${cx+R*Math.cos(a)},${cy+R*Math.sin(a)}`
+    }).join(" ")
+    const hexPath = `M ${pts.split(" ").join(" L ")} Z`
+    const holePath = `M ${cx+r} ${cy} A ${r} ${r} 0 1 0 ${cx-r} ${cy} A ${r} ${r} 0 1 0 ${cx+r} ${cy} Z`
+    return (
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
+        <defs>
+          <linearGradient id={`lg-${id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%"   stopColor={m.hi}/>
+            <stop offset="50%"  stopColor={m.base}/>
+            <stop offset="100%" stopColor={m.lo}/>
+          </linearGradient>
+          <clipPath id={`clip-${id}`}>
+            <path d={`${hexPath} ${holePath}`} fillRule="evenodd"/>
+          </clipPath>
+        </defs>
+        {/* Face fill */}
+        <path d={`${hexPath} ${holePath}`} fillRule="evenodd" fill={`url(#lg-${id})`}/>
+        {/* Facet shading lines */}
+        {Array.from({length:6},(_,i) => {
+          const a1 = (i/6)*Math.PI*2 - Math.PI/6
+          const a2 = ((i+1)/6)*Math.PI*2 - Math.PI/6
+          return <line key={i}
+            x1={cx+R*Math.cos(a1)} y1={cy+R*Math.sin(a1)}
+            x2={cx+R*Math.cos(a2)} y2={cy+R*Math.sin(a2)}
+            stroke={i%2===0?m.hi:m.lo} strokeWidth={1} opacity={0.3}/>
+        })}
+        <polygon points={pts} fill="none" stroke={m.hi} strokeWidth={1.5} opacity={0.5}/>
+        <circle cx={cx} cy={cy} r={r} fill={m.lo} stroke={m.lo} strokeWidth={1.2}/>
+        {item.defects.map(renderDefect)}
+      </svg>
+    )
+  }
 
+  // ── Ring ──────────────────────────────────
+  if (item.shape === "ring") {
+    return (
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
+        <defs>
+          <radialGradient id={`rg2-${id}`} cx="30%" cy="25%">
+            <stop offset="0%"   stopColor={m.hi}/>
+            <stop offset="70%"  stopColor={m.base}/>
+            <stop offset="100%" stopColor={m.lo}/>
+          </radialGradient>
+          <clipPath id={`clip-${id}`}>
+            <path d={`M ${SIZE/2} ${SIZE/2} m -${SIZE*0.44} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 ${SIZE*0.88} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 -${SIZE*0.88} 0 M ${SIZE/2} ${SIZE/2} m -${SIZE*0.28} 0 a ${SIZE*0.28} ${SIZE*0.28} 0 1 1 ${SIZE*0.56} 0 a ${SIZE*0.28} ${SIZE*0.28} 0 1 1 -${SIZE*0.56} 0`} fillRule="evenodd"/>
+          </clipPath>
+        </defs>
+        <path d={`M ${SIZE/2} ${SIZE/2} m -${SIZE*0.44} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 ${SIZE*0.88} 0 a ${SIZE*0.44} ${SIZE*0.44} 0 1 0 -${SIZE*0.88} 0 M ${SIZE/2} ${SIZE/2} m -${SIZE*0.28} 0 a ${SIZE*0.28} ${SIZE*0.28} 0 1 1 ${SIZE*0.56} 0 a ${SIZE*0.28} ${SIZE*0.28} 0 1 1 -${SIZE*0.56} 0`}
+          fillRule="evenodd" fill={`url(#rg2-${id})`}/>
+        {/* Cross-section shading */}
+        {Array.from({length:8},(_,i) => {
+          const a = (i/8)*Math.PI*2
+          const r1 = SIZE*0.28, r2 = SIZE*0.44
+          return <line key={i}
+            x1={SIZE/2+r1*Math.cos(a)} y1={SIZE/2+r1*Math.sin(a)}
+            x2={SIZE/2+r2*Math.cos(a)} y2={SIZE/2+r2*Math.sin(a)}
+            stroke={m.lo} strokeWidth={0.5} opacity={0.2}/>
+        })}
+        <circle cx={SIZE/2} cy={SIZE/2} r={SIZE*0.44} fill="none" stroke={m.hi} strokeWidth={1.5} opacity={0.5}/>
+        <circle cx={SIZE/2} cy={SIZE/2} r={SIZE*0.28} fill={m.lo} stroke={m.lo} strokeWidth={1}/>
+        {item.defects.map(renderDefect)}
+      </svg>
+    )
+  }
+
+  // ── Plate / Bracket ───────────────────────
+  const pw = SIZE*0.82, ph = SIZE*0.60
+  const px = (SIZE-pw)/2,   py = (SIZE-ph)/2
   return (
-    <div className="relative w-14 h-16 rounded-xl border-2 flex flex-col items-center justify-center shadow-xl overflow-hidden"
-      style={{ borderColor, backgroundColor:bgColor, boxShadow:`0 0 12px ${borderColor}55` }}>
-      {/* Part surface */}
-      <div className="absolute inset-1 rounded-lg" style={{ background:"linear-gradient(135deg,#33415520,#1e293b)" }} />
-      {/* Kotoran dots — contamination visualization */}
-      {kotoran > 1 && Array.from({length:Math.min(kotoran,5)},(_,i) => (
-        <div key={i} className="absolute w-1 h-1 rounded-full bg-amber-700/80"
-          style={{ top:`${15+i*13}%`, left:`${20+i*12}%` }} />
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
+      <defs>
+        <linearGradient id={`plg-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%"   stopColor={m.hi}/>
+          <stop offset="40%"  stopColor={m.base}/>
+          <stop offset="100%" stopColor={m.lo}/>
+        </linearGradient>
+        <clipPath id={`clip-${id}`}>
+          <rect x={px} y={py} width={pw} height={ph} rx={10}/>
+        </clipPath>
+      </defs>
+      {/* Surface grain */}
+      {Array.from({length:14},(_,i) => (
+        <line key={i} x1={px} y1={py+i*(ph/14)} x2={px+pw} y2={py+i*(ph/14)}
+          stroke={m.hi} strokeWidth={0.5} opacity={0.1} clipPath={`url(#clip-${id})`}/>
       ))}
-      {/* Shine */}
-      {result==="OK" && (
-        <motion.div className="absolute inset-0 bg-green-400/10"
-          animate={{ opacity:[0,0.3,0] }} transition={{ duration:1.5, repeat:Infinity }}/>
-      )}
-      <span className="relative z-10 text-[8px] font-mono font-bold" style={{ color:borderColor }}>{partNo}</span>
-      {result && (
-        <div className="relative z-10 mt-0.5">
-          {result==="OK"
-            ? <CheckCircle2 size={14} className="text-green-400"/>
-            : <XCircle size={14} className="text-red-400"/>}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ════════════════════════════════════════════════════════════
-// SCANNER CHAMBER
-// ════════════════════════════════════════════════════════════
-function ScannerChamber({ phase, result, kotoran }:
-  { phase:PartPhase; result?:QCResult; kotoran:number }) {
-  const scanning = phase === "scanning"
-  return (
-    <div className="relative w-36 h-28 rounded-2xl border-2 border-indigo-800 bg-slate-950/80 overflow-hidden flex items-center justify-center"
-      style={{ boxShadow:scanning?"0 0 30px #4f46e580":"none", transition:"box-shadow .3s" }}>
-      {/* Chamber glass effect */}
-      <div className="absolute inset-0 bg-gradient-to-b from-indigo-950/30 to-transparent" />
-      {/* Grid lines */}
-      {[0,1,2,3].map(i => (
-        <div key={i} className="absolute w-full h-px bg-indigo-900/30" style={{ top:`${25+i*18}%` }} />
+      <rect x={px} y={py} width={pw} height={ph} rx={10} fill={`url(#plg-${id})`}/>
+      {/* Corner holes */}
+      {[[px+18,py+18],[px+pw-18,py+18],[px+18,py+ph-18],[px+pw-18,py+ph-18]].map(([hx,hy],i) => (
+        <circle key={i} cx={hx} cy={hy} r={7} fill={m.lo} stroke={m.lo} strokeWidth={1}/>
       ))}
-      {[0,1,2,3].map(i => (
-        <div key={i} className="absolute h-full w-px bg-indigo-900/30" style={{ left:`${20+i*20}%` }} />
-      ))}
+      <rect x={px} y={py} width={pw} height={ph} rx={10} fill="none" stroke={m.hi} strokeWidth={1.5} opacity={0.5}/>
+      {item.defects.map(renderDefect)}
+    </svg>
+  )
+}
 
-      {/* Scanning beam */}
-      <AnimatePresence>
-        {scanning && (
-          <motion.div className="absolute top-0 bottom-0 w-1 rounded-full z-10"
-            style={{ background:"linear-gradient(180deg,transparent,#818cf8,#a78bfa,#818cf8,transparent)", boxShadow:"0 0 16px #818cf8" }}
-            initial={{ left:"5%" }} animate={{ left:["5%","90%","5%"] }}
-            transition={{ duration:1.1, repeat:Infinity, ease:"easeInOut" }}/>
-        )}
-      </AnimatePresence>
-
-      {/* UV light overlay */}
-      <AnimatePresence>
-        {scanning && (
-          <motion.div className="absolute inset-0 rounded-2xl bg-indigo-500/5"
-            animate={{ opacity:[0,.15,0] }} transition={{ duration:.6, repeat:Infinity }}/>
-        )}
-      </AnimatePresence>
-
-      {/* Kotoran N5 warning */}
-      <AnimatePresence>
-        {phase==="sorting" && result==="NG" && (
-          <motion.div initial={{ opacity:0, scale:.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0 }}
-            className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-950 border border-red-800">
-            <AlertTriangle size={8} className="text-red-400"/>
-            <span className="text-[8px] font-mono font-bold text-red-400">Kotoran N{kotoran}</span>
-          </motion.div>
-        )}
-        {phase==="sorting" && result==="OK" && (
-          <motion.div initial={{ opacity:0, scale:.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0 }}
-            className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-950 border border-green-800">
-            <CheckCircle2 size={8} className="text-green-400"/>
-            <span className="text-[8px] font-mono font-bold text-green-400">PASS</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* SCAN label */}
-      <div className="absolute bottom-2 left-2 text-[8px] font-mono text-indigo-500 flex items-center gap-1">
-        <motion.div className="w-1.5 h-1.5 rounded-full bg-indigo-500"
-          animate={{ opacity: scanning?[1,.2,1]:1 }}
-          transition={{ duration:.5, repeat:scanning?Infinity:0 }}/>
-        {scanning?"SCANNING…":"STANDBY"}
-      </div>
-
-      {/* Corner brackets */}
-      {[["top-1 left-1","border-t-2 border-l-2"],["top-1 right-1","border-t-2 border-r-2"],
-        ["bottom-1 left-1","border-b-2 border-l-2"],["bottom-1 right-1","border-b-2 border-r-2"]].map(([pos,cls],i) => (
-        <div key={i} className={`absolute w-3 h-3 ${pos} ${cls}`}
-          style={{ borderColor:scanning?"#818cf8":"#334155", transition:"border-color .3s" }}/>
-      ))}
+// ═══════════════════════════════════════════
+// COUNTDOWN RING
+// ═══════════════════════════════════════════
+function CountdownRing({ pct, seconds }: { pct: number; seconds: number }) {
+  const R = 22, C = 2 * Math.PI * R
+  const color = pct > 0.5 ? "#10b981" : pct > 0.25 ? "#f59e0b" : "#ef4444"
+  return (
+    <div className="relative w-16 h-16 flex items-center justify-center">
+      <svg width={52} height={52} viewBox="-26 -26 52 52" className="absolute -rotate-90">
+        <circle r={R} fill="none" stroke="#1e293b" strokeWidth={4}/>
+        <motion.circle r={R} fill="none" stroke={color} strokeWidth={4}
+          strokeDasharray={C} strokeLinecap="round"
+          animate={{ strokeDashoffset: C*(1-pct) }}
+          transition={{ duration:.1 }}/>
+      </svg>
+      <span className="relative z-10 text-sm font-black font-mono" style={{ color }}>
+        {Math.ceil(seconds)}
+      </span>
     </div>
   )
 }
 
-// ════════════════════════════════════════════════════════════
-// SORT BINS
-// ════════════════════════════════════════════════════════════
-function SortBin({ type, count, flash }:{ type:"OK"|"NG"; count:number; flash:boolean }) {
-  const isOK = type==="OK"
-  return (
-    <motion.div className="flex flex-col items-center gap-1"
-      animate={flash?{ scale:[1,1.08,1] }:{ scale:1 }}
-      transition={{ duration:.25 }}>
-      <div className={`w-20 h-16 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 relative overflow-hidden`}
-        style={{
-          borderColor:isOK?"#10b981":"#ef4444",
-          backgroundColor:isOK?"#022c2220":"#450a0a20",
-          boxShadow:flash?(isOK?"0 0 20px #10b98155":"0 0 20px #ef444455"):"none",
-          transition:"box-shadow .2s"
-        }}>
-        {/* Fill level */}
-        <motion.div className="absolute bottom-0 left-0 right-0 rounded-b-2xl"
-          style={{ backgroundColor:isOK?"#10b98115":"#ef444415" }}
-          animate={{ height:`${Math.min(count,10)*8}%` }}
-          transition={{ duration:.5 }}/>
-        {isOK ? <CheckCircle2 size={18} className="text-green-400 relative z-10"/>
-               : <XCircle size={18} className="text-red-400 relative z-10"/>}
-        <span className={`text-lg font-black relative z-10 ${isOK?"text-green-400":"text-red-400"}`}>{count}</span>
-      </div>
-      <span className={`text-[9px] font-mono font-bold ${isOK?"text-green-500":"text-red-500"}`}>{type}</span>
-    </motion.div>
-  )
-}
-
-// ════════════════════════════════════════════════════════════
-// INSPECTION LINE VISUAL
-// ════════════════════════════════════════════════════════════
-function InspectionLine({ phase, activeRecord, okCount, ngCount, running }:
-  { phase:PartPhase; activeRecord:QCRecord|null; okCount:number; ngCount:number; running:boolean }) {
-  return (
-    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5">
-      <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-1.5">
-        <Activity size={9}/> Live Inspection Line / 検査ライン
-      </p>
-      <div className="flex items-center gap-3 relative">
-
-        {/* BARANG JADI — input queue */}
-        <div className="flex flex-col items-center gap-2 shrink-0">
-          <div className="w-20 h-28 rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900/60 flex flex-col items-center justify-center gap-1 relative">
-            {/* Stacked parts */}
-            {[0,1,2].map(i => (
-              <div key={i} className="w-9 h-3.5 rounded bg-slate-700 border border-slate-600"
-                style={{ opacity:1-i*.25, transform:`translateY(${-i*4}px)` }} />
-            ))}
-            <div className="absolute -top-2 px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700">
-              <span className="text-[8px] font-mono text-slate-400">IN</span>
-            </div>
-          </div>
-          <p className="text-[8px] text-slate-500 font-mono text-center">Barang<br/>Jadi</p>
-        </div>
-
-        {/* Belt segment 1 */}
-        <div className="flex-1 h-8 relative rounded-lg overflow-hidden border border-slate-800">
-          <ConveyorBelt running={running && phase==="entering"}/>
-          <AnimatePresence>
-            {phase==="entering" && activeRecord && (
-              <motion.div className="absolute top-1 left-1" initial={{ x:-60 }} animate={{ x:0 }} exit={{ x:60 }}>
-                <PartBox result={undefined} phase="entering" kotoran={activeRecord.kotoran} partNo={activeRecord.partNo}/>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* SCANNER */}
-        <div className="flex flex-col items-center gap-1.5 shrink-0">
-          {/* Kotoran N5 arrow from above */}
-          {phase==="scanning" && activeRecord?.result==="NG" && (
-            <motion.div initial={{ opacity:0, y:-12 }} animate={{ opacity:1, y:0 }}
-              className="flex flex-col items-center gap-0.5">
-              <span className="text-[8px] font-mono text-amber-400 font-bold">Kotoran N{activeRecord.kotoran}</span>
-              <motion.div className="text-amber-500" animate={{ y:[0,4,0] }} transition={{ duration:.6, repeat:Infinity }}>▼</motion.div>
-            </motion.div>
-          )}
-          {!(phase==="scanning" && activeRecord?.result==="NG") && <div className="h-8"/>}
-
-          <ScannerChamber phase={phase} result={activeRecord?.result} kotoran={activeRecord?.kotoran??0}/>
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-950/60 border border-indigo-900/50">
-            <Search size={8} className="text-indigo-400"/>
-            <span className="text-[8px] font-mono text-indigo-400">UV/XRF SCANNER</span>
-          </div>
-        </div>
-
-        {/* Belt segment 2 */}
-        <div className="flex-1 h-8 relative rounded-lg overflow-hidden border border-slate-800">
-          <ConveyorBelt running={running && phase==="sorting"}/>
-          <AnimatePresence>
-            {phase==="sorting" && activeRecord?.result==="OK" && (
-              <motion.div className="absolute top-1 right-1" initial={{ x:-60, opacity:0 }} animate={{ x:0, opacity:1 }} exit={{ x:60 }}>
-                <PartBox result="OK" phase="sorting" kotoran={activeRecord.kotoran} partNo={activeRecord.partNo}/>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Sort bins */}
-        <div className="flex flex-col gap-2 shrink-0">
-          <SortBin type="OK" count={okCount} flash={phase==="sorting" && activeRecord?.result==="OK"}/>
-          {/* NG chute from scanner */}
-          <AnimatePresence>
-            {phase==="sorting" && activeRecord?.result==="NG" && (
-              <motion.div initial={{ opacity:0, scale:.5, y:-20 }} animate={{ opacity:1, scale:1, y:0 }} exit={{ opacity:0 }}
-                className="absolute -right-2 top-1/2 -translate-y-1/2">
-                <PartBox result="NG" phase="sorting" kotoran={activeRecord.kotoran} partNo={activeRecord.partNo}/>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <SortBin type="NG" count={ngCount} flash={phase==="sorting" && activeRecord?.result==="NG"}/>
-        </div>
-      </div>
-
-      {/* Active part info bar */}
-      <div className="mt-4 h-8 flex items-center gap-3 px-3 rounded-xl bg-slate-900 border border-slate-800">
-        {activeRecord ? (
-          <>
-            <motion.div className="w-1.5 h-1.5 rounded-full bg-indigo-400"
-              animate={{ opacity:[1,.2,1] }} transition={{ duration:.6, repeat:Infinity }}/>
-            <span className="text-[10px] font-mono text-slate-300">{activeRecord.partNo}</span>
-            <span className="text-[9px] text-slate-500">|</span>
-            <span className="text-[10px] font-mono text-slate-400">t={activeRecord.timestamp}</span>
-            <span className="text-[9px] text-slate-500">|</span>
-            <span className="text-[10px] font-mono text-slate-400">{activeRecord.thickness}μm</span>
-            {activeRecord.defectType && <>
-              <span className="text-[9px] text-slate-500">|</span>
-              <span className="text-[10px] font-mono text-amber-400">{activeRecord.defectType}</span>
-            </>}
-            <div className={`ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-full ${
-              activeRecord.result==="OK"?"bg-green-900/60 text-green-400":"bg-red-900/60 text-red-400"}`}>
-              {activeRecord.result}
-            </div>
-          </>
-        ) : (
-          <span className="text-[10px] font-mono text-slate-700">— Standby — 待機中 —</span>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ════════════════════════════════════════════════════════════
-// RECORD TABLE
-// ════════════════════════════════════════════════════════════
-function RecordTable({ records, processedCount }:{ records:QCRecord[]; processedCount:number }) {
-  const [filter, setFilter] = useState<"all"|"OK"|"NG">("all")
-  const [tableOpen, setTableOpen] = useState(true)
-
-  const displayed = useMemo(() =>
-    records.slice(0, processedCount).filter(r => filter==="all" || r.result===filter).reverse(),
-    [records, processedCount, filter]
-  )
-
-  return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-      <button onClick={() => setTableOpen(o=>!o)}
-        className="w-full flex items-center justify-between px-5 py-3 hover:bg-slate-800/50 transition-colors">
-        <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
-          <Filter size={9}/> Task Records / タスク記録 ({processedCount}/100)
-        </p>
-        {tableOpen ? <ChevronUp size={13} className="text-slate-600"/> : <ChevronDown size={13} className="text-slate-600"/>}
-      </button>
-
-      {tableOpen && (
-        <>
-          <div className="flex gap-2 px-5 pb-3">
-            {(["all","OK","NG"] as const).map(f => (
-              <button key={f} onClick={() => setFilter(f)}
-                className={`px-3 py-1 rounded-lg text-[10px] font-mono font-bold transition-colors ${
-                  filter===f ? f==="NG"?"bg-red-900/50 text-red-300 border border-red-800":f==="OK"?"bg-green-900/50 text-green-300 border border-green-800":"bg-slate-700 text-slate-200 border border-slate-600"
-                  : "bg-slate-800 text-slate-500 hover:bg-slate-700 border border-transparent"}`}>
-                {f==="all"?`ALL (${processedCount})`:`${f} (${records.slice(0,processedCount).filter(r=>r.result===f).length})`}
-              </button>
-            ))}
-          </div>
-
-          <div className="overflow-auto max-h-64 scada-log-scroll">
-            <table className="w-full text-[10px] font-mono">
-              <thead className="sticky top-0 bg-slate-900 z-10">
-                <tr className="border-b border-slate-800">
-                  {["#","Part No","Time","Result","Defect","Kotoran","Thickness"].map(h => (
-                    <th key={h} className="px-3 py-2 text-left text-[8px] font-bold text-slate-600 uppercase tracking-wider">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <AnimatePresence>
-                  {displayed.map((r, i) => (
-                    <motion.tr key={r.id}
-                      initial={{ opacity:0, x:-10 }} animate={{ opacity:1, x:0 }}
-                      transition={{ delay: i < 5 ? i*.04 : 0 }}
-                      className={`border-b border-slate-800/60 hover:bg-slate-800/30 transition-colors ${i===0&&processedCount>0?"bg-slate-800/40":""}`}>
-                      <td className="px-3 py-2 text-slate-600">{r.id}</td>
-                      <td className="px-3 py-2 text-slate-300 font-bold">{r.partNo}</td>
-                      <td className="px-3 py-2 text-slate-500">{r.timestamp}</td>
-                      <td className="px-3 py-2">
-                        <span className={`px-1.5 py-0.5 rounded font-bold ${r.result==="OK"?"bg-green-900/50 text-green-400":"bg-red-900/50 text-red-400"}`}>
-                          {r.result}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-amber-400">{r.defectType ?? "—"}</td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1">
-                          {Array.from({length:5},(_,j) => (
-                            <div key={j} className="w-1 h-1 rounded-full"
-                              style={{ backgroundColor: j < r.kotoran ? "#f59e0b" : "#1e293b" }}/>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-slate-400">{r.thickness}μm</td>
-                    </motion.tr>
-                  ))}
-                </AnimatePresence>
-              </tbody>
-            </table>
-            {displayed.length===0 && (
-              <div className="text-center py-8 text-slate-700 font-mono text-[10px]">
-                {processedCount===0 ? "No records yet — start simulation" : `No ${filter} records found`}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-// ════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════
 // MAIN — QCCheck
-// ════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════
 export default function QCCheck() {
-  const [records]       = useState<QCRecord[]>(() => Array.from({length:100},(_,i) => makePart(i+1)))
-  const [mode,          setMode]         = useState<RunMode>("idle")
-  const [currentIdx,    setCurrentIdx]   = useState(0)
-  const [partPhase,     setPartPhase]    = useState<PartPhase>("waiting")
-  const [activeRecord,  setActiveRecord] = useState<QCRecord|null>(null)
-  const [okCount,       setOkCount]      = useState(0)
-  const [ngCount,       setNgCount]      = useState(0)
-  const [logs,          setLogs]         = useState<string[]>([])
-  const [speed,         setSpeed]        = useState<1|2|3>(1)
+  const [items]       = useState<TestItem[]>(() => Array.from({length:TOTAL_ITEMS}, (_,i) => generateItem(i+1)))
+  const [phase,       setPhase]     = useState<Phase>("intro")
+  const [idx,         setIdx]       = useState(0)
+  const [answers,     setAnswers]   = useState<Answer[]>([])
+  const [timeLeft,    setTimeLeft]  = useState(0)
+  const [feedbackOK,  setFeedback]  = useState<boolean|null>(null)
+  const [frozen,      setFrozen]    = useState(false)
+  const [userName,    setUserName]  = useState("")
 
-  const speedMs = { 1:2600, 2:1400, 3:600 }
-  const timers  = useRef<number[]>([])
+  const tickRef    = useRef<number>()
+  const startedAt  = useRef<number>(0)
+  const currentMax = useRef<number>(0)
 
-  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  const item = items[idx]
 
-  const addLog = useCallback((msg: string) => {
-    setLogs(l => [msg, ...l].slice(0, 50))
-  }, [])
+  // ── Start a new test item ──────────────────
+  const startItem = useCallback((i: number) => {
+    if (i >= TOTAL_ITEMS) { setPhase("result"); return }
+    setIdx(i)
+    setFrozen(false)
+    setPhase("ready")
+    const limit = items[i].timeLimit
+    currentMax.current = limit
+    setTimeLeft(limit)
 
-  const processNext = useCallback((idx: number, ok: number, ng: number, recs: QCRecord[]) => {
-    if (idx >= recs.length) {
-      setMode("done")
-      setPartPhase("waiting")
-      setActiveRecord(null)
-      addLog(`✅ All 100 parts inspected — OK:${ok} NG:${ng} Rate:${Math.round(ok/recs.length*100)}%`)
-      return
-    }
-    const rec = recs[idx]
-    const total = speedMs[speed]
+    // Short "ready" flash then start timer
+    setTimeout(() => {
+      setPhase("testing")
+      startedAt.current = Date.now()
+      clearInterval(tickRef.current)
+      tickRef.current = window.setInterval(() => {
+        const elapsed = (Date.now() - startedAt.current) / 1000
+        const left    = Math.max(0, limit - elapsed)
+        setTimeLeft(left)
+        if (left <= 0) {
+          clearInterval(tickRef.current)
+          handleAnswer("timeout", items[i])
+        }
+      }, 80)
+    }, 600)
+  }, [items]) // eslint-disable-line
 
-    setActiveRecord(rec)
-    setPartPhase("entering")
+  const handleAnswer = useCallback((ans: "OK" | "NG" | "timeout", forcedItem?: TestItem) => {
+    clearInterval(tickRef.current)
+    const it = forcedItem ?? items[idx]
+    const correct = ans === "timeout" ? false : (ans === "OK") === !it.isNG
+    setFrozen(true)
+    setFeedback(correct)
+    setAnswers(prev => [...prev, { item:it, userAnswer:ans, correct, msLeft: timeLeft }])
+    setPhase("feedback")
+    setTimeout(() => {
+      setFeedback(null)
+      startItem(idx + 1 + (forcedItem ? 0 : 0))
+    }, 900)
+  }, [idx, items, timeLeft, startItem]) // eslint-disable-line
 
-    const t1 = window.setTimeout(() => setPartPhase("scanning"), total * 0.3)
-    const t2 = window.setTimeout(() => {
-      setPartPhase("sorting")
-      if (rec.result==="OK") setOkCount(o => o+1)
-      else setNgCount(n => n+1)
-      addLog(`${rec.result==="OK"?"✓":"✗"} ${rec.partNo} → ${rec.result}${rec.defectType?" | "+rec.defectType:""}`)
-    }, total * 0.65)
-    const t3 = window.setTimeout(() => {
-      setPartPhase("waiting")
-      setCurrentIdx(idx+1)
-    }, total * 0.95)
+  useEffect(() => () => clearInterval(tickRef.current), [])
 
-    timers.current = [t1, t2, t3]
-  }, [speed, addLog]) // eslint-disable-line
-
-  // Advance to next part
+  // Keyboard: O = OK, N = NG
   useEffect(() => {
-    if (mode !== "running") return
-    processNext(currentIdx, okCount, ngCount, records)
-  }, [mode, currentIdx]) // eslint-disable-line
-
-  const start = () => {
-    clearTimers()
-    if (currentIdx >= records.length) {
-      // Restart
-      setCurrentIdx(0); setOkCount(0); setNgCount(0)
-      setLogs([]); setPartPhase("waiting"); setActiveRecord(null)
-      setTimeout(() => setMode("running"), 80)
-    } else {
-      setMode("running")
+    if (phase !== "testing") return
+    const fn = (e: KeyboardEvent) => {
+      if (e.key === "o" || e.key === "O") handleAnswer("OK")
+      if (e.key === "n" || e.key === "N") handleAnswer("NG")
     }
-  }
-  const pause  = () => { clearTimers(); setMode("paused") }
-  const reset  = () => {
-    clearTimers(); setMode("idle"); setCurrentIdx(0); setOkCount(0); setNgCount(0)
-    setPartPhase("waiting"); setActiveRecord(null); setLogs([])
-  }
-  const skipAll = () => {
-    clearTimers(); setPartPhase("waiting"); setActiveRecord(null)
-    const okC = records.filter(r=>r.result==="OK").length
-    const ngC = records.filter(r=>r.result==="NG").length
-    setOkCount(okC); setNgCount(ngC); setCurrentIdx(100); setMode("done")
-    addLog(`⚡ Fast-completed: OK:${okC} NG:${ngC}`)
-  }
+    window.addEventListener("keydown", fn)
+    return () => window.removeEventListener("keydown", fn)
+  }, [phase, handleAnswer])
 
-  const exportJSON = () => {
-    const out = { exportedAt:new Date().toISOString(), total:100, ok:okCount, ng:ngCount, passRate:`${Math.round(okCount/Math.max(1,currentIdx)*100)}%`, records }
-    const b = new Blob([JSON.stringify(out,null,2)],{type:"application/json"})
-    const a = document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`qc-report-${Date.now()}.json`; a.click()
-  }
+  // ── Score ──────────────────────────────────
+  const correct = answers.filter(a => a.correct).length
+  const total   = answers.length
+  const pct     = total > 0 ? Math.round((correct/total)*100) : 0
+  const grade   = pct >= 90 ? { label:"優秀 / Excellent", color:"text-green-400", pass:true }
+                : pct >= 75 ? { label:"合格 / Pass",       color:"text-blue-400",  pass:true }
+                : pct >= 60 ? { label:"要訓練 / Needs Training", color:"text-yellow-400", pass:false }
+                :             { label:"不合格 / Fail",      color:"text-red-400",   pass:false }
 
-  const processedCount = currentIdx
-  const passRate       = processedCount > 0 ? Math.round(okCount/processedCount*100) : 0
-  const rateColor      = passRate>=90?"text-green-400":passRate>=75?"text-yellow-400":"text-red-400"
-
-  return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col">
-
-      {/* ── SCADA Header ── */}
-      <div className="bg-slate-900 border-b border-slate-800 px-5 py-3 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <motion.div className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: mode==="running"?"#10b981":mode==="paused"?"#f59e0b":"#475569" }}
-              animate={{ opacity: mode==="running"?[1,.3,1]:1 }} transition={{ duration:1.2, repeat:Infinity }}/>
-            <span className="font-mono font-bold text-sm tracking-widest"
-              style={{ color: mode==="running"?"#10b981":mode==="paused"?"#f59e0b":"#94a3b8" }}>
-              QC SCADA
-            </span>
+  // ── INTRO ──────────────────────────────────
+  if (phase === "intro") return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+      <motion.div className="max-w-md w-full" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-400/10 border border-indigo-400/30 mb-4">
+            <Eye size={13} className="text-indigo-400"/>
+            <span className="text-indigo-400 text-xs font-mono tracking-widest">QC EYE TEST</span>
           </div>
-          <span className="text-slate-600 text-xs font-mono hidden md:inline">品質検査シミュレーション / QC Inspection Simulation</span>
+          <h1 className="text-2xl font-bold text-white mb-2">目視精度テスト</h1>
+          <p className="text-slate-400 text-sm">Visual Acuity QC Inspection Test</p>
         </div>
 
-        {/* Live stats */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="text-slate-500">{processedCount}/100</span>
-            <span className="text-green-400 flex items-center gap-1"><CheckCircle2 size={11}/> OK:{okCount}</span>
-            <span className="text-red-400 flex items-center gap-1"><XCircle size={11}/> NG:{ngCount}</span>
-            {processedCount > 0 && <span className={`font-bold ${rateColor}`}>PASS {passRate}%</span>}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div className="space-y-3">
+            {[
+              { icon:"👁️", text:"Inspect each plated part for surface defects (scratches, dirt, pits)" },
+              { icon:"⏱️", text:"Each part shown for 5–7 seconds — decide quickly!" },
+              { icon:"🖱️", text:"Click OK if part looks clean, or NG if you spot a defect" },
+              { icon:"⌨️", text:"Keyboard: press O for OK, N for NG" },
+              { icon:"📊", text:`${TOTAL_ITEMS} parts total — your accuracy will be scored` },
+            ].map((r,i) => (
+              <div key={i} className="flex items-start gap-3 p-3 bg-slate-800/50 rounded-xl">
+                <span className="text-lg shrink-0">{r.icon}</span>
+                <p className="text-sm text-slate-300">{r.text}</p>
+              </div>
+            ))}
           </div>
-          <button onClick={exportJSON} disabled={processedCount===0}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-400 hover:text-white disabled:opacity-30 transition-colors">
-            <Download size={10}/> Export
+
+          <div>
+            <label className="text-[10px] text-slate-500 uppercase tracking-wider font-mono">Your Name / 名前</label>
+            <input value={userName} onChange={e => setUserName(e.target.value)}
+              placeholder="Enter your name..."
+              className="w-full mt-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 placeholder-slate-600"/>
+          </div>
+
+          <button onClick={() => startItem(0)}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-700 text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+            <Eye size={16}/> Start Test / テスト開始
+            <ChevronRight size={16}/>
           </button>
         </div>
-      </div>
+      </motion.div>
+    </div>
+  )
 
-      <div className="flex-1 flex flex-col lg:flex-row gap-0 min-h-0">
+  // ── RESULT ─────────────────────────────────
+  if (phase === "result") {
+    const ngMissed  = answers.filter(a => a.item.isNG  && a.userAnswer !== "NG").length
+    const okWrong   = answers.filter(a => !a.item.isNG && a.userAnswer === "NG").length
+    const timeouts  = answers.filter(a => a.userAnswer === "timeout").length
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+        <motion.div className="max-w-lg w-full space-y-4" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
+          <div className="text-center">
+            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-3 border ${grade.pass?"border-green-700 bg-green-900/30":"border-red-700 bg-red-900/20"}`}>
+              <Award size={13} className={grade.color}/>
+              <span className={`text-xs font-mono font-bold ${grade.color}`}>{grade.label}</span>
+            </div>
+            {userName && <p className="text-slate-400 text-sm mb-1">{userName}</p>}
+            <p className="text-slate-500 text-xs font-mono">QC Eye Precision Test Results</p>
+          </div>
 
-        {/* ── MAIN AREA ── */}
-        <div className="flex-1 flex flex-col gap-4 p-4 min-w-0">
-
-          {/* Controls */}
-          <div className="flex items-center gap-2.5 bg-slate-900 border border-slate-800 rounded-2xl px-4 py-3">
-            <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest mr-1">Control</span>
-
-            {mode==="idle"||mode==="paused"||mode==="done" ? (
-              <button onClick={start}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold transition-colors">
-                <Play size={12}/>{mode==="done"?"Restart":"Start"} / {mode==="done"?"再開始":"開始"}
-              </button>
-            ) : (
-              <button onClick={pause}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors">
-                <Square size={12}/> Pause / 一時停止
-              </button>
-            )}
-            <button onClick={reset}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition-colors">
-              <RotateCcw size={12}/> Reset
-            </button>
-            <button onClick={skipAll} disabled={mode==="idle"}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold disabled:opacity-40 transition-colors">
-              <SkipForward size={12}/> Complete All
-            </button>
-
-            <div className="flex-1"/>
-
-            {/* Speed */}
-            <div className="flex items-center gap-1.5 border-l border-slate-700 pl-3">
-              <Zap size={11} className="text-slate-500"/>
-              <span className="text-[9px] text-slate-500 font-mono">Speed:</span>
-              {([1,2,3] as const).map(s => (
-                <button key={s} onClick={() => setSpeed(s)}
-                  className={`w-7 h-6 rounded-lg text-[10px] font-bold transition-colors ${speed===s?"bg-indigo-600 text-white":"bg-slate-800 text-slate-400 hover:bg-slate-700"}`}>
-                  {s}x
-                </button>
-              ))}
+          {/* Score */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+            <div className="text-6xl font-black mb-1" style={{
+              color: pct>=90?"#10b981":pct>=75?"#60a5fa":pct>=60?"#f59e0b":"#ef4444"
+            }}>{pct}<span className="text-2xl text-slate-500">%</span></div>
+            <p className="text-slate-400 text-sm">{correct} / {TOTAL_ITEMS} correct</p>
+            <div className="mt-4 h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <motion.div className="h-full rounded-full"
+                initial={{ width:0 }} animate={{ width:`${pct}%`}} transition={{ duration:1, delay:.3 }}
+                style={{ backgroundColor:pct>=90?"#10b981":pct>=75?"#60a5fa":pct>=60?"#f59e0b":"#ef4444" }}/>
             </div>
           </div>
 
-          {/* Inspection Line */}
-          <InspectionLine
-            phase={partPhase}
-            activeRecord={activeRecord}
-            okCount={okCount}
-            ngCount={ngCount}
-            running={mode==="running"}/>
-
-          {/* Stats row */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {/* Breakdown */}
+          <div className="grid grid-cols-2 gap-3">
             {[
-              { label:"Total Inspected", val:processedCount, unit:"pcs", color:"text-slate-200" },
-              { label:"Pass (OK)", val:okCount, unit:`${passRate}%`, color:"text-green-400" },
-              { label:"Fail (NG)", val:ngCount, unit:`${processedCount>0?Math.round(ngCount/processedCount*100):0}%`, color:"text-red-400" },
-              { label:"Avg Thickness", val:processedCount>0?parseFloat((records.slice(0,processedCount).reduce((s,r)=>s+r.thickness,0)/processedCount).toFixed(2)):"—", unit:"μm", color:"text-indigo-300" },
+              { label:"NG Missed", val:ngMissed, color:"text-red-400", bg:"bg-red-900/30", desc:"Defect not detected" },
+              { label:"OK mis-called NG", val:okWrong, color:"text-yellow-400", bg:"bg-yellow-900/20", desc:"False alarm" },
+              { label:"Timed Out", val:timeouts, color:"text-slate-400", bg:"bg-slate-800", desc:"No answer given" },
+              { label:"Correct", val:correct, color:"text-green-400", bg:"bg-green-900/30", desc:"Right decisions" },
             ].map(s => (
-              <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-                <p className="text-[8px] text-slate-500 uppercase tracking-wider mb-1">{s.label}</p>
+              <div key={s.label} className={`${s.bg} border border-slate-800 rounded-2xl p-4`}>
                 <p className={`text-2xl font-black ${s.color}`}>{s.val}</p>
-                <p className="text-[10px] text-slate-500">{s.unit}</p>
+                <p className="text-[10px] text-slate-400 font-mono">{s.label}</p>
+                <p className="text-[9px] text-slate-600">{s.desc}</p>
               </div>
             ))}
           </div>
 
-          {/* Progress bar */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div className="flex justify-between text-[9px] text-slate-500 font-mono mb-2">
-              <span>Inspection Progress / 検査進捗</span>
-              <span>{processedCount}/100 parts</span>
+          {/* Per-item replay */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-800">
+              <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest">Item Breakdown</p>
             </div>
-            <div className="h-3 bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
-              <motion.div className="h-full bg-gradient-to-r from-green-600 to-green-400 rounded-full"
-                animate={{ width:`${okCount}%` }} transition={{ duration:.3 }}/>
-              <motion.div className="h-full bg-gradient-to-r from-red-600 to-red-400 rounded-full"
-                animate={{ width:`${ngCount}%` }} transition={{ duration:.3 }}/>
-            </div>
-            <div className="flex justify-between text-[8px] mt-1">
-              <span className="text-green-500">OK: {okCount}</span>
-              <span className="text-red-500">NG: {ngCount}</span>
-            </div>
-          </div>
-
-          {/* Record table */}
-          <RecordTable records={records} processedCount={processedCount}/>
-        </div>
-
-        {/* ── RIGHT: Log ── */}
-        <div className="w-full lg:w-64 shrink-0 p-4 lg:pl-0 flex flex-col gap-3">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col flex-1 min-h-0">
-            <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest flex items-center gap-1.5 mb-3 shrink-0">
-              <Clock size={9}/> Live Log / ログ
-            </p>
-            <div className="flex-1 space-y-1 overflow-y-auto scada-log-scroll">
-              {logs.length===0 && (
-                <div className="text-center py-6 text-slate-700 text-[10px] font-mono">No events yet</div>
-              )}
-              {logs.map((l,i) => (
-                <motion.div key={i} initial={{ opacity:0, x:8 }} animate={{ opacity:1, x:0 }}
-                  className={`text-[9px] font-mono px-2 py-1.5 rounded-lg ${
-                    l.includes("✗")||l.includes("NG") ? "bg-red-950/30 text-red-300" :
-                    l.includes("✅") ? "bg-blue-950/30 text-blue-300" : "bg-green-950/30 text-green-300"}`}>
-                  {l}
-                </motion.div>
-              ))}
-            </div>
-          </div>
-
-          {/* Defect breakdown */}
-          {processedCount > 0 && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-              <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest mb-3">Defect Breakdown</p>
-              <div className="space-y-1.5">
-                {DEFECTS.map(d => {
-                  const cnt = records.slice(0,processedCount).filter(r => r.defectType?.startsWith(d.code)).length
-                  if (cnt===0) return null
-                  return (
-                    <div key={d.code} className="flex items-center gap-2">
-                      <span className="text-[9px] font-mono text-amber-400 w-6">{d.code}</span>
-                      <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-amber-600 rounded-full"
-                          style={{ width:`${(cnt/ngCount)*100}%` }}/>
-                      </div>
-                      <span className="text-[9px] text-slate-400 w-4 text-right">{cnt}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Kotoran legend */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest mb-3">Kotoran Level / 汚染度</p>
-            <div className="space-y-2">
-              {[
-                { n:0, label:"None / なし",         color:"text-slate-500" },
-                { n:1, label:"Trace / 痕跡",         color:"text-slate-400" },
-                { n:2, label:"Slight N2 / 軽微",     color:"text-yellow-500" },
-                { n:3, label:"Moderate N3 / 中程度", color:"text-amber-500" },
-                { n:4, label:"Heavy N4 / 重度",      color:"text-orange-500" },
-                { n:5, label:"Severe N5 / 深刻",     color:"text-red-500" },
-              ].map(l => (
-                <div key={l.n} className="flex items-center gap-2">
-                  <div className="flex gap-0.5 w-10">
-                    {Array.from({length:5},(_,j) => (
-                      <div key={j} className="w-1.5 h-1.5 rounded-full"
-                        style={{ backgroundColor: j < l.n ? "#f59e0b" : "#1e293b" }}/>
-                    ))}
+            <div className="max-h-56 overflow-y-auto scada-log-scroll divide-y divide-slate-800/60">
+              {answers.map((a, i) => (
+                <div key={i} className={`flex items-center gap-3 px-4 py-2.5 ${a.correct?"":"bg-red-950/10"}`}>
+                  <span className="text-[10px] font-mono text-slate-600 w-6">{i+1}</span>
+                  <div className="w-8 h-8 shrink-0">
+                    <PartSVG item={a.item} frozen/>
                   </div>
-                  <span className={`text-[9px] font-mono ${l.color}`}>{l.label}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[10px] font-mono text-slate-300">
+                      {PLATE_META[a.item.plate].label.split("/")[0].trim()} · {a.item.shape}
+                    </p>
+                    <p className="text-[9px] text-slate-500">
+                      Actual: <span className={a.item.isNG?"text-red-400":"text-green-400"}>{a.item.isNG?"NG":"OK"}</span>
+                      {a.item.defects[0] && ` · ${a.item.defects[0].kind}`}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className={`text-[10px] font-mono font-bold ${a.userAnswer==="timeout"?"text-slate-500":a.userAnswer==="OK"?"text-green-400":"text-red-400"}`}>
+                      {a.userAnswer==="timeout"?"—":a.userAnswer}
+                    </p>
+                    {a.correct
+                      ? <CheckCircle2 size={12} className="text-green-500 ml-auto"/>
+                      : <XCircle size={12} className="text-red-500 ml-auto"/>}
+                  </div>
                 </div>
               ))}
             </div>
           </div>
+
+          <button onClick={() => { setPhase("intro"); }}
+            className="w-full py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2">
+            <RotateCcw size={14}/> Retry Test / 再テスト
+          </button>
+        </motion.div>
+      </div>
+    )
+  }
+
+  // ── TESTING + READY + FEEDBACK ─────────────
+  const timePct = currentMax.current > 0 ? timeLeft / currentMax.current : 1
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 select-none">
+
+      {/* Header strip */}
+      <div className="w-full max-w-xl mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Eye size={14} className="text-indigo-400"/>
+          <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">QC Eye Test</span>
+          {userName && <span className="text-[10px] font-mono text-slate-600">· {userName}</span>}
+        </div>
+        <div className="flex items-center gap-2 text-[10px] font-mono">
+          <span className="text-slate-500">{idx+1}/{TOTAL_ITEMS}</span>
+          <span className="text-green-400">✓{correct}</span>
+          <span className="text-red-400">✗{total - correct}</span>
         </div>
       </div>
 
-      {/* Completion toast */}
-      <AnimatePresence>
-        {mode==="done" && (
-          <motion.div initial={{ opacity:0, y:40 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:40 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 px-6 py-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl z-50">
-            <CheckCircle2 size={20} className="text-green-400"/>
-            <div>
-              <p className="text-sm font-bold text-white">Simulation Complete / 検査完了</p>
-              <p className="text-[10px] text-slate-400 font-mono">100 parts · OK:{okCount} NG:{ngCount} · Pass rate: {passRate}%</p>
-            </div>
-            <button onClick={exportJSON}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">
-              <Download size={12}/> Export JSON
-            </button>
+      {/* Progress bar (items) */}
+      <div className="w-full max-w-xl mb-5 h-1 bg-slate-800 rounded-full overflow-hidden">
+        <motion.div className="h-full bg-indigo-500 rounded-full"
+          animate={{ width:`${(idx/TOTAL_ITEMS)*100}%`}} transition={{ duration:.3 }}/>
+      </div>
+
+      {/* Part plate label */}
+      <p className="text-[11px] font-mono text-slate-500 mb-3 uppercase tracking-widest">
+        {PLATE_META[item.plate].label} · Part #{idx+1}
+      </p>
+
+      {/* MAIN CARD */}
+      <div className="relative">
+
+        {/* Feedback overlay */}
+        <AnimatePresence>
+          {phase === "feedback" && feedbackOK !== null && (
+            <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
+              className="absolute inset-0 z-30 rounded-3xl flex items-center justify-center"
+              style={{ backgroundColor: feedbackOK ? "#022c2290" : "#450a0a90" }}>
+              {feedbackOK
+                ? <motion.div initial={{ scale:.5 }} animate={{ scale:1 }} transition={{ type:"spring", stiffness:300 }}>
+                    <CheckCircle2 size={64} className="text-green-400 drop-shadow-lg"/>
+                  </motion.div>
+                : <motion.div initial={{ scale:.5 }} animate={{ scale:1 }} transition={{ type:"spring", stiffness:300 }}>
+                    <XCircle size={64} className="text-red-400 drop-shadow-lg"/>
+                  </motion.div>
+              }
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Ready flash */}
+        <AnimatePresence>
+          {phase === "ready" && (
+            <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
+              className="absolute inset-0 z-30 rounded-3xl flex items-center justify-center bg-slate-900/90">
+              <motion.span className="text-2xl font-black text-indigo-300 font-mono"
+                animate={{ scale:[1,1.1,1] }} transition={{ duration:.4, repeat:Infinity }}>
+                READY…
+              </motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Part display box */}
+        <div className="bg-slate-900 border-2 rounded-3xl p-6 relative"
+          style={{
+            borderColor: phase==="testing" ? (timePct > 0.5 ? "#1e3a2e" : timePct > 0.25 ? "#3b2a00" : "#3b0a0a") : "#1e293b",
+            boxShadow: phase==="testing" ? `0 0 40px 4px ${timePct > 0.5 ? "#10b98115" : timePct > 0.25 ? "#f59e0b15" : "#ef444415"}` : "none",
+            transition: "border-color .5s, box-shadow .5s"
+          }}>
+          {/* Part SVG */}
+          <motion.div
+            key={item.id}
+            initial={{ opacity:0, scale:.9 }}
+            animate={{ opacity: phase==="testing"||phase==="feedback" ? 1 : 0.3, scale:1 }}
+            transition={{ duration:.35 }}>
+            <PartSVG item={item} frozen={frozen}/>
           </motion.div>
-        )}
-      </AnimatePresence>
+
+          {/* Countdown ring — top right */}
+          {phase === "testing" && (
+            <div className="absolute top-3 right-3">
+              <CountdownRing pct={timePct} seconds={timeLeft}/>
+            </div>
+          )}
+
+          {/* Scan line effect while testing */}
+          {phase === "testing" && (
+            <motion.div className="absolute left-6 right-6 h-px pointer-events-none"
+              style={{ background:"linear-gradient(90deg,transparent,#818cf855,#818cf8,#818cf855,transparent)" }}
+              animate={{ top:["20%","85%","20%"] }}
+              transition={{ duration: 3, repeat:Infinity, ease:"easeInOut" }}/>
+          )}
+        </div>
+      </div>
+
+      {/* Defect types legend */}
+      <div className="flex items-center gap-3 mt-4 text-[9px] font-mono text-slate-700">
+        <span>Look for:</span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-600 inline-block"/>dots</span>
+        <span className="flex items-center gap-1"><span className="w-4 h-px bg-slate-600 inline-block"/>scratches</span>
+        <span className="flex items-center gap-1"><span className="flex gap-0.5">{[0,1,2].map(i=><span key={i} className="w-1 h-1 rounded-full bg-slate-600 inline-block"/>)}</span>clusters</span>
+      </div>
+
+      {/* Answer buttons */}
+      <div className="flex gap-4 mt-6">
+        <motion.button
+          whileHover={{ scale:1.04 }} whileTap={{ scale:.97 }}
+          disabled={phase !== "testing"}
+          onClick={() => handleAnswer("OK")}
+          className="flex items-center gap-2.5 px-10 py-4 rounded-2xl font-black text-lg transition-all disabled:opacity-30"
+          style={{
+            backgroundColor:"#022c22", border:"2px solid #10b981",
+            color:"#10b981", boxShadow:"0 0 20px #10b98140"
+          }}>
+          <CheckCircle2 size={22}/> OK
+        </motion.button>
+
+        <motion.button
+          whileHover={{ scale:1.04 }} whileTap={{ scale:.97 }}
+          disabled={phase !== "testing"}
+          onClick={() => handleAnswer("NG")}
+          className="flex items-center gap-2.5 px-10 py-4 rounded-2xl font-black text-lg transition-all disabled:opacity-30"
+          style={{
+            backgroundColor:"#450a0a", border:"2px solid #ef4444",
+            color:"#ef4444", boxShadow:"0 0 20px #ef444440"
+          }}>
+          <XCircle size={22}/> NG
+        </motion.button>
+      </div>
+
+      {/* Keyboard hint */}
+      <p className="mt-3 text-[9px] text-slate-700 font-mono">
+        keyboard: <kbd className="px-1 py-0.5 bg-slate-800 rounded text-slate-500">O</kbd> OK &nbsp;
+        <kbd className="px-1 py-0.5 bg-slate-800 rounded text-slate-500">N</kbd> NG
+      </p>
+
+      {/* NG warning hint on current item (only when time nearly out) */}
+      {phase === "testing" && timePct < 0.25 && (
+        <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}
+          className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-950/50 border border-red-900">
+          <AlertTriangle size={11} className="text-red-400"/>
+          <span className="text-[10px] font-mono text-red-400">Time running out! / 時間切れ間近!</span>
+        </motion.div>
+      )}
     </div>
   )
 }
