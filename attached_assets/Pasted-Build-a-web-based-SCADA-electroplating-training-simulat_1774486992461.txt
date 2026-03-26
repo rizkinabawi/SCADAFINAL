@@ -1,0 +1,209 @@
+Build a web-based SCADA electroplating training simulator with two roles: Supervisor and Operator.
+
+TECH STACK:
+- Frontend: React + TailwindCSS
+- Backend: Node.js (Express)
+- Real-time: Socket.io
+- Chart: Chart.js
+
+========================================
+1. USER ROLES SYSTEM
+========================================
+
+There are 2 roles:
+
+A. SUPERVISOR (Admin)
+- Can create and set PAYLOAD (standard process)
+- Defines all process parameters
+- Locks payload after saving
+
+B. OPERATOR (User/Participant)
+- Cannot change payload
+- Can only set time duration per process
+- Runs simulation
+
+========================================
+2. PAYLOAD SETUP (SUPERVISOR PANEL)
+========================================
+
+Create a form for Supervisor to define:
+
+PROCESS STANDARD:
+- Part Name (e.g. Hex Nut / ナット)
+- Quantity (pcs)
+- Surface Area per part (mm²)
+
+PLATING STANDARD:
+- Target Thickness (µm)
+- Plating Rate (µm per minute)
+- Voltage (Volt)
+- Current (Ampere)
+- Efficiency (%)
+
+TOLERANCE:
+- Allowed deviation (%) (e.g. ±10%)
+
+PROCESS FLOW ENABLE:
+- Degreasing
+- Rinse 1
+- Acid
+- Plating
+- Rinse 2
+- Drying
+
+When Supervisor clicks:
+[SAVE PAYLOAD]
+→ Lock all values (read-only for operator)
+
+========================================
+3. OPERATOR CONTROL PANEL (TIME SETTING)
+========================================
+
+Operator can ONLY input:
+
+- Degreasing time (seconds)
+- Rinse 1 time (seconds)
+- Acid time (seconds)
+- Plating time (minutes)
+- Rinse 2 time (seconds)
+- Drying time (seconds)
+
+Button:
+[START AUTO PROCESS]
+
+========================================
+4. SEQUENTIAL PROCESS ENGINE (STATE MACHINE)
+========================================
+
+Process must run step-by-step:
+
+IDLE
+→ DEGREASING
+→ RINSE1
+→ ACID
+→ PLATING
+→ RINSE2
+→ DRYING
+→ FINISH
+
+Rules:
+- Cannot skip steps
+- Next process starts only when previous finishes
+- Each step has countdown timer
+- Show active process in UI
+
+========================================
+5. CALCULATION ENGINE (REALISTIC)
+========================================
+
+From payload:
+- plating_rate (µm/min)
+- target_thickness
+
+From operator:
+- plating_time
+
+FORMULA:
+
+thickness_result = plating_rate × plating_time
+
+total_surface_area = quantity × surface_area
+
+current_density = current / total_surface_area
+
+REALISTIC VARIATION:
+Add randomness:
+
+actual_thickness = thickness_result × random(0.95 to 1.05)
+
+========================================
+6. LIVE SIMULATION (SCADA)
+========================================
+
+Display animated system:
+
+- Haikisouchi (waste tank)
+- Filter Rokaki
+- Oyu tank
+- Chiller
+- Plating Tank
+
+Each has:
+- ON/OFF state
+- Flow animation (pipes)
+- Active highlighting
+
+During PLATING:
+- Show thickness growing in real-time
+- Update every second:
+    thickness_now += plating_rate / 60
+
+========================================
+7. RESULT EVALUATION SYSTEM
+========================================
+
+Compare:
+
+actual_thickness vs target_thickness
+
+Rules:
+
+If within tolerance:
+→ SUCCESS
+
+If below:
+→ UNDER PLATING
+
+If above:
+→ OVER PLATING
+
+ACCURACY:
+
+accuracy = (actual_thickness / target_thickness) × 100
+
+========================================
+8. FEEDBACK & DECISION PANEL
+========================================
+
+After FINISH:
+
+Display:
+- Final thickness (µm)
+- Target thickness
+- Accuracy (%)
+- Status (Success / Under / Over)
+
+System suggestion:
+- If under → increase plating time
+- If over → reduce time
+- If unstable → check current density
+
+========================================
+9. SCADA UI DESIGN
+========================================
+
+- Dark industrial theme
+- Animated pipelines
+- Glowing indicators (green = active)
+- Tank icons
+- Real-time status panel
+
+========================================
+10. EXTRA FEATURES
+========================================
+
+- Reset simulation
+- Save session result
+- History log
+- Export JSON report
+
+========================================
+IMPORTANT LOGIC NOTES
+========================================
+
+- Payload is FIXED after supervisor sets it
+- Operator decision ONLY affects time
+- System must simulate real industrial uncertainty
+- Focus on training and decision-making accuracy
+
+Make the system feel like a real factory SCADA training simulator.
