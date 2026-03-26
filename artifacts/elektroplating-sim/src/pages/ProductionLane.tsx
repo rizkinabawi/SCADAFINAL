@@ -7,7 +7,8 @@ import {
   Award, Sparkles, Settings, Download, History, ChevronRight,
   ChevronLeft, TriangleAlert, Info, TrendingUp, FlaskConical,
   PackageOpen, Calculator, Cpu, BarChart3, Lock, Unlock, Copy,
-  Ruler, ArrowRight
+  Ruler, ArrowRight, Timer, Gauge, FastForward, Wind, Snowflake,
+  Waves, Wrench, GaugeCircle, RefreshCw, Sliders
 } from "lucide-react"
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -1174,6 +1175,242 @@ function MachineStation({ station, state, isActive, itemHere, plateColor, custom
 }
 
 // ════════════════════════════════════════════════════════════
+// PROCESS TIME PANEL — modal dialog
+// ════════════════════════════════════════════════════════════
+function ProcessTimePanel({ states, onUpdate, onClose }:
+  { states: Record<string,StationState>; onUpdate:(id:string,p:Partial<StationState>)=>void; onClose:()=>void }) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+      <motion.div initial={{ opacity:0, scale:.93, y:16 }} animate={{ opacity:1, scale:1, y:0 }}
+        className="relative bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-lg shadow-2xl"
+        onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <Timer size={14} className="text-blue-400"/>
+              <span className="text-white font-bold text-sm">Process Time Settings / 処理時間設定</span>
+            </div>
+            <p className="text-[10px] text-slate-500 font-mono mt-0.5">Atur durasi waktu proses tiap stasiun</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800"><X size={15}/></button>
+        </div>
+        <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 scada-scroll">
+          {STATIONS.map(st => {
+            const s = states[st.id]
+            const isRunning = s.status === "running" || s.status === "cleaning"
+            return (
+              <div key={st.id} className={`p-3 rounded-xl border transition-colors ${isRunning?"border-green-900/60 bg-green-950/20":"border-slate-700 bg-slate-800"}`}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor:st.color }}/>
+                  <span className="text-xs font-bold text-white">{st.jp}</span>
+                  <span className="text-[9px] text-slate-500">{st.en}</span>
+                  {isRunning && <span className="ml-auto text-[8px] px-1.5 py-0.5 rounded bg-green-900/60 text-green-400 font-bold">RUNNING</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <input type="range" min={10} max={900} step={10} value={s.totalTime}
+                    disabled={isRunning}
+                    onChange={e => { const t=parseInt(e.target.value); onUpdate(st.id,{totalTime:t, timeLeft:Math.min(s.timeLeft,t)}) }}
+                    className="flex-1 h-1.5 accent-blue-400 disabled:opacity-40"/>
+                  <input type="number" min={10} max={900} step={10} value={s.totalTime}
+                    disabled={isRunning}
+                    onChange={e => { const t=parseInt(e.target.value)||10; onUpdate(st.id,{totalTime:t, timeLeft:Math.min(s.timeLeft,t)}) }}
+                    className="w-16 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs font-mono text-blue-300 text-right focus:outline-none focus:border-blue-500 disabled:opacity-40"/>
+                  <span className="text-[10px] font-mono text-slate-400 w-10 shrink-0">{fmtTime(s.totalTime)}</span>
+                </div>
+                <div className="mt-1.5 h-1 bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full transition-all duration-500"
+                    style={{ width:`${s.totalTime>0?((s.totalTime-s.timeLeft)/s.totalTime*100):0}%`, backgroundColor:st.color }}/>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div className="mt-4 pt-4 border-t border-slate-700 grid grid-cols-2 gap-3">
+          <button onClick={() => STATIONS.forEach(st => onUpdate(st.id,{totalTime:st.defaultTime,timeLeft:st.defaultTime}))}
+            className="py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-medium flex items-center justify-center gap-1.5">
+            <RefreshCw size={11}/> Reset Default
+          </button>
+          <button onClick={onClose}
+            className="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+            <CheckCircle2 size={11}/> Simpan & Tutup
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
+// ════════════════════════════════════════════════════════════
+// INSTRUMENT MONITOR PANEL
+// ════════════════════════════════════════════════════════════
+interface UtilEquip {
+  chiller:    { on:boolean; setTemp:number }
+  shower:     { on:boolean; pressure:number }
+  filtration: { on:boolean; flowRate:number }
+}
+
+function InstrumentMonitorPanel({ states, util, onUtil }:
+  { states:Record<string,StationState>; util:UtilEquip; onUtil:(u:UtilEquip)=>void }) {
+
+  const dasshi  = states["dasshi"]
+  const denkai  = states["denkai"]
+  const mekki   = states["mekki"]
+  const anyOn   = STATIONS.some(s => states[s.id].power)
+
+  const avgFilterDirty = parseFloat(
+    (["dasshi","denkai","mekki","irodzuke","shiage"].reduce((a,id) => a + (states[id]?.filterDirty??0), 0) / 5).toFixed(1)
+  )
+  const chillerLoad = Math.max(0, Math.min(100, Math.round(
+    (STATIONS.filter(s=>states[s.id].heater&&states[s.id].power).length / STATIONS.length)*100
+  )))
+
+  const GaugeBar = ({ val, max, color, label, unit }:{val:number;max:number;color:string;label:string;unit:string}) => (
+    <div>
+      <div className="flex justify-between text-[8px] mb-0.5">
+        <span className="text-slate-500">{label}</span>
+        <span className="font-mono font-bold" style={{color}}>{val}<span className="text-slate-500">{unit}</span></span>
+      </div>
+      <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
+        <motion.div className="h-full rounded-full" style={{backgroundColor:color}}
+          animate={{width:`${Math.min(100,(val/max)*100)}%`}} transition={{duration:.6}}/>
+      </div>
+    </div>
+  )
+
+  const EquipCard = ({ title, icon, color, on, children }:
+    { title:string; icon:React.ReactNode; color:string; on:boolean; children:React.ReactNode }) => (
+    <div className={`p-3 rounded-xl border transition-all ${on?"bg-slate-800/80":"bg-slate-900/40 opacity-60"}`}
+      style={{borderColor:on?color+"60":"#334155"}}>
+      <div className="flex items-center gap-2 mb-2.5">
+        <div className="w-5 h-5 rounded-lg flex items-center justify-center" style={{backgroundColor:color+"25"}}>
+          <div style={{color}}>{icon}</div>
+        </div>
+        <span className="text-[10px] font-bold text-slate-200 flex-1">{title}</span>
+        <div className={`w-1.5 h-1.5 rounded-full ${on?"animate-pulse":"bg-slate-600"}`} style={{backgroundColor:on?color:undefined}}/>
+      </div>
+      <div className="space-y-1.5">{children}</div>
+    </div>
+  )
+
+  return (
+    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div className="flex items-center gap-2 mb-4">
+        <Gauge size={10} className="text-cyan-400"/>
+        <p className="text-[9px] font-mono text-slate-500 uppercase tracking-[.15em] flex-1">
+          Instrument Monitor / 計器盤
+        </p>
+        <span className="text-[8px] font-mono text-slate-600 border border-slate-700 rounded px-1.5 py-0.5">
+          UTILITY EQUIPMENT
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+
+        {/* ── Chiller ── */}
+        <EquipCard title="Chiller / 冷却機" icon={<Snowflake size={10}/>} color="#38bdf8" on={util.chiller.on&&anyOn}>
+          <GaugeBar label="Load" val={chillerLoad} max={100} color="#38bdf8" unit="%"/>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Set Temp</span>
+            <span className="font-mono text-sky-300">{util.chiller.setTemp}°C</span>
+          </div>
+          <input type="range" min={10} max={30} step={1} value={util.chiller.setTemp}
+            onChange={e => onUtil({...util,chiller:{...util.chiller,setTemp:+e.target.value}})}
+            className="w-full h-1 accent-sky-400"/>
+          <button onClick={() => onUtil({...util,chiller:{...util.chiller,on:!util.chiller.on}})}
+            className={`w-full py-1 rounded-lg text-[8px] font-bold transition-colors ${util.chiller.on?"bg-sky-900/60 text-sky-300 border border-sky-800":"bg-slate-800 text-slate-500 border border-slate-700"}`}>
+            {util.chiller.on?"ON ●":"OFF ○"}
+          </button>
+        </EquipCard>
+
+        {/* ── Shower Rinse ── */}
+        <EquipCard title="Shower Rinse" icon={<Waves size={10}/>} color="#34d399"
+          on={util.shower.on && STATIONS.some(s=>states[s.id].status==="running")}>
+          <GaugeBar label="Pressure" val={util.shower.pressure} max={6} color="#34d399" unit=" bar"/>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Flow</span>
+            <span className="font-mono text-emerald-300">{(util.shower.pressure*12).toFixed(0)} L/min</span>
+          </div>
+          <input type="range" min={0.5} max={6} step={0.5} value={util.shower.pressure}
+            onChange={e => onUtil({...util,shower:{...util.shower,pressure:+e.target.value}})}
+            className="w-full h-1 accent-emerald-400"/>
+          <button onClick={() => onUtil({...util,shower:{...util.shower,on:!util.shower.on}})}
+            className={`w-full py-1 rounded-lg text-[8px] font-bold transition-colors ${util.shower.on?"bg-emerald-900/60 text-emerald-300 border border-emerald-800":"bg-slate-800 text-slate-500 border border-slate-700"}`}>
+            {util.shower.on?"ON ●":"OFF ○"}
+          </button>
+        </EquipCard>
+
+        {/* ── Filtrasi ── */}
+        <EquipCard title="Filtrasi / 濾過" icon={<Wind size={10}/>} color="#a78bfa" on={util.filtration.on&&anyOn}>
+          <GaugeBar label="Flow Rate" val={util.filtration.flowRate} max={100} color="#a78bfa" unit=" L/h"/>
+          <GaugeBar label="Filter Dirty" val={avgFilterDirty} max={100}
+            color={avgFilterDirty>70?"#ef4444":avgFilterDirty>40?"#f59e0b":"#a78bfa"} unit="%"/>
+          <input type="range" min={20} max={100} step={5} value={util.filtration.flowRate}
+            onChange={e => onUtil({...util,filtration:{...util.filtration,flowRate:+e.target.value}})}
+            className="w-full h-1 accent-violet-400"/>
+          <button onClick={() => onUtil({...util,filtration:{...util.filtration,on:!util.filtration.on}})}
+            className={`w-full py-1 rounded-lg text-[8px] font-bold transition-colors ${util.filtration.on?"bg-violet-900/60 text-violet-300 border border-violet-800":"bg-slate-800 text-slate-500 border border-slate-700"}`}>
+            {util.filtration.on?"ON ●":"OFF ○"}
+          </button>
+        </EquipCard>
+
+        {/* ── Rokaki Dasshi ── */}
+        <EquipCard title="Rokaki Dasshi / 脱脂" icon={<Droplets size={10}/>} color="#8b5cf6" on={dasshi.power}>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Status</span>
+            <span className={`font-bold ${dasshi.status==="running"?"text-green-400":dasshi.status==="completed"?"text-blue-400":"text-slate-400"}`}>
+              {dasshi.status.toUpperCase()}
+            </span>
+          </div>
+          <GaugeBar label="Temp" val={Math.round(dasshi.temp)} max={90} color="#8b5cf6" unit="°C"/>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">pH</span>
+            <span className="font-mono text-violet-300">{dasshi.power?dasshi.pH.toFixed(1):"—"}</span>
+          </div>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Sisa Waktu</span>
+            <span className="font-mono text-slate-300">{fmtTime(dasshi.timeLeft)}</span>
+          </div>
+        </EquipCard>
+
+        {/* ── Denkai Dashi ── */}
+        <EquipCard title="Denkai Dashi / 電解脱脂" icon={<Zap size={10}/>} color="#6366f1" on={denkai.power}>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Status</span>
+            <span className={`font-bold ${denkai.status==="running"?"text-green-400":denkai.status==="completed"?"text-blue-400":"text-slate-400"}`}>
+              {denkai.status.toUpperCase()}
+            </span>
+          </div>
+          <GaugeBar label="Voltage" val={denkai.voltage} max={12} color="#6366f1" unit=" V"/>
+          <GaugeBar label="Current" val={denkai.current} max={10} color="#818cf8" unit=" A"/>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Temp / pH</span>
+            <span className="font-mono text-indigo-300">{Math.round(denkai.temp)}°C · {denkai.power?denkai.pH.toFixed(1):"—"}</span>
+          </div>
+        </EquipCard>
+
+        {/* ── Mekki ── */}
+        <EquipCard title="Mekki / めっき槽" icon={<FlaskConical size={10}/>} color="#10b981" on={mekki.power}>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Status</span>
+            <span className={`font-bold ${mekki.status==="running"?"text-green-400":mekki.status==="completed"?"text-blue-400":"text-slate-400"}`}>
+              {mekki.status.toUpperCase()}
+            </span>
+          </div>
+          <GaugeBar label="Voltage" val={mekki.voltage} max={24} color="#10b981" unit=" V"/>
+          <GaugeBar label="Current" val={mekki.current} max={10} color="#34d399" unit=" A"/>
+          <div className="flex justify-between text-[8px]">
+            <span className="text-slate-500">Temp / pH</span>
+            <span className="font-mono text-emerald-300">{Math.round(mekki.temp)}°C · {mekki.power?mekki.pH.toFixed(1):"—"}</span>
+          </div>
+        </EquipCard>
+
+      </div>
+    </div>
+  )
+}
+
+// ════════════════════════════════════════════════════════════
 // MAIN — ProductionLane
 // ════════════════════════════════════════════════════════════
 const DEFAULT_PAYLOAD: PayloadConfig = {
@@ -1213,6 +1450,18 @@ export default function ProductionLane() {
     try { return JSON.parse(localStorage.getItem("mekki_jobs")||"[]") } catch { return [] }
   })
   const [historyOpen,  setHistoryOpen] = useState(false)
+  // Sim speed (1x / 2x / 5x / 10x)
+  const [simSpeed,    setSimSpeed]    = useState<1|2|5|10>(1)
+  const simSpeedRef  = useRef<number>(1)
+  simSpeedRef.current = simSpeed
+  // Process time panel
+  const [processTimeOpen, setProcessTimeOpen] = useState(false)
+  // Utility equipment monitor
+  const [utilEquip, setUtilEquip] = useState<UtilEquip>({
+    chiller:    { on:true,  setTemp:18 },
+    shower:     { on:true,  pressure:3.0 },
+    filtration: { on:true,  flowRate:80 },
+  })
 
   const now = () => new Date().toTimeString().slice(0,8)
   const addLog = useCallback((msg:string, type:LogEntry["type"]="info") => {
@@ -1241,19 +1490,20 @@ export default function ProductionLane() {
         STATIONS.forEach(s => {
           const st = prev[s.id]
           if (!st.power) return
+          const sp = simSpeedRef.current
           let temp = st.temp
-          if (st.heater && temp < st.targetTemp) temp = Math.min(st.targetTemp, temp+.5)
-          else if (!st.heater && temp > 25) temp = Math.max(25, temp-.3)
+          if (st.heater && temp < st.targetTemp) temp = Math.min(st.targetTemp, temp + .5*sp)
+          else if (!st.heater && temp > 25) temp = Math.max(25, temp - .3*sp)
           let pH = s.basePH < 0 ? -1 : Math.max(0, s.basePH + (Math.random()-.5)*.1)
           let { timeLeft, timerRunning, status, cleaningProgress, usedTime } = st
           let filterDirty = st.filterDirty
-          if (!st.filter && st.timerRunning) filterDirty = Math.min(100, filterDirty+.3)
-          else if (st.filter) filterDirty = Math.max(0, filterDirty-.1)
+          if (!st.filter && st.timerRunning) filterDirty = Math.min(100, filterDirty + .3*sp)
+          else if (st.filter) filterDirty = Math.max(0, filterDirty - .1*sp)
           if (status==="cleaning") {
-            cleaningProgress = Math.min(100, cleaningProgress+(100/8))
+            cleaningProgress = Math.min(100, cleaningProgress + (100/8)*sp)
             if (cleaningProgress >= 100) { cleaningProgress=0; status="completed"; filterDirty=0; addLog(`🧹 ${s.jp} 洗浄完了`,"ok") }
           } else if (timerRunning && timeLeft > 0) {
-            timeLeft -= 1; usedTime += 1
+            timeLeft = Math.max(0, timeLeft - sp); usedTime += sp
             if (timeLeft <= 0) {
               timeLeft=0; timerRunning=false
               if (s.hasFilter) { status="cleaning"; cleaningProgress=0; addLog(`🌊 ${s.jp} 洗浄開始`,"info") }
@@ -1270,7 +1520,7 @@ export default function ProductionLane() {
         const mekki = cur["mekki"]
         if (mekki.timerRunning) {
           setMekkiElapsed(e => {
-            const ne = e + 1
+            const ne = e + simSpeedRef.current
             const eff = payloadRef.current.currentEfficiency / 100
             const μm  = parseFloat(((mekki.current * ne * eff) / 100).toFixed(4))
             setThickHistory(h => [...h, { t:ne, μm, target:payloadRef.current.targetThickness }].slice(-120))
@@ -1455,6 +1705,24 @@ export default function ProductionLane() {
             <button onClick={powerAllOn}  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold"><Power size={11}/> ALL ON</button>
             <button onClick={powerAllOff} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-bold"><Power size={11}/> ALL OFF</button>
             <button onClick={startAll}    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"><Play size={11}/> START ALL</button>
+
+            {/* Process Time button */}
+            <button onClick={() => setProcessTimeOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 hover:border-blue-700 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-colors">
+              <Timer size={11}/> Atur Waktu
+            </button>
+
+            {/* Speed controls */}
+            <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700">
+              <FastForward size={10} className={simSpeed>1?"text-amber-400":"text-slate-500"}/>
+              {([1,2,5,10] as const).map(sp => (
+                <button key={sp} onClick={() => setSimSpeed(sp)}
+                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all ${simSpeed===sp?"bg-amber-500 text-white shadow-sm shadow-amber-900":"text-slate-500 hover:text-white"}`}>
+                  {sp}×
+                </button>
+              ))}
+            </div>
+
             {allDone && (
               <button onClick={handleFinish}
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white text-xs font-bold animate-pulse">
@@ -1565,6 +1833,9 @@ export default function ProductionLane() {
             </div>
           </div>
 
+          {/* Instrument Monitor Panel */}
+          <InstrumentMonitorPanel states={states} util={utilEquip} onUtil={setUtilEquip}/>
+
           {/* Progress Monitor */}
           <ProgressMonitor
             history={thickHistory}
@@ -1593,6 +1864,11 @@ export default function ProductionLane() {
           </p>
         </div>
       </div>
+
+      {/* ── Process Time Panel ── */}
+      {processTimeOpen && (
+        <ProcessTimePanel states={states} onUpdate={update} onClose={() => setProcessTimeOpen(false)}/>
+      )}
 
       {/* ── Control Dialog ── */}
       {dialogSt && dialogStation && (

@@ -36,6 +36,16 @@ artifacts-monorepo/
 └── package.json
 ```
 
+## Production Lane Features (ProductionLane.tsx)
+
+- **Supervisor Payload Lock**: Lock/unlock payload config as supervisor standard reference
+- **Sequential AutoLoad**: Item moves station-by-station automatically when each station completes
+- **Process Time Panel**: Modal dialog to set timer duration (10–900s) for each of 8 stations independently
+- **Instrument Monitor Panel**: SCADA-style 6-card monitor — Chiller, Shower Rinse, Filtrasi, Rokaki Dasshi, Denkai Dashi, Mekki — with interactive ON/OFF controls and real-time gauges
+- **Simulation Speed**: 1×/2×/5×/10× multiplier in Master Controls; scales timer, temp, cleaning; data stays consistent
+- **Enhanced Result Panel**: Comparison table (participant vs supervisor standard), Copy Data button, navigate to Thickness Measurement page
+- **Thickness Measurement** (`/pengukuran`): 4-step flow — paste plating JSON → select method → interactive blur/focus chamber → results
+
 ## Key Features (Elektroplating Sim)
 
 - **Materi**: Interactive learning materials about electroplating, current, and chemistry
