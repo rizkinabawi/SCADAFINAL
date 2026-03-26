@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import { useLocation } from "wouter"
 import {
   Power, Thermometer, Zap, Droplets, AlertTriangle, Play, Square,
   RotateCcw, Activity, CheckCircle2, Clock, ChevronDown, X,
   Award, Sparkles, Settings, Download, History, ChevronRight,
   ChevronLeft, TriangleAlert, Info, TrendingUp, FlaskConical,
-  PackageOpen, Calculator, Cpu, BarChart3
+  PackageOpen, Calculator, Cpu, BarChart3, Lock, Unlock, Copy,
+  Ruler, ArrowRight
 } from "lucide-react"
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -496,10 +498,11 @@ function ControlDialog({ station, state, onUpdate, onClose }:
 // ════════════════════════════════════════════════════════════
 // PAYLOAD INPUT PANEL
 // ════════════════════════════════════════════════════════════
-function PayloadPanel({ payload, onChange, calcResult, onAutoLoad, collapsed, onToggle }:
+function PayloadPanel({ payload, onChange, calcResult, onAutoLoad, collapsed, onToggle, locked, onToggleLock, autoSeqActive }:
   { payload:PayloadConfig; onChange:(p:PayloadConfig)=>void; calcResult:CalcOutcome|null;
-    onAutoLoad:()=>void; collapsed:boolean; onToggle:()=>void }) {
-  const set = (k: keyof PayloadConfig, v: string|number) => onChange({ ...payload, [k]:v })
+    onAutoLoad:()=>void; collapsed:boolean; onToggle:()=>void
+    locked:boolean; onToggleLock:()=>void; autoSeqActive:boolean }) {
+  const set = (k: keyof PayloadConfig, v: string|number) => { if (!locked) onChange({ ...payload, [k]:v }) }
 
   const FieldNum = ({ label, k, unit, min, max, step=1 }:
     { label:string; k:keyof PayloadConfig; unit:string; min:number; max:number; step?:number }) => (
@@ -509,20 +512,36 @@ function PayloadPanel({ payload, onChange, calcResult, onAutoLoad, collapsed, on
         <input type="number" min={min} max={max} step={step}
           value={payload[k] as number}
           onChange={e => set(k, parseFloat(e.target.value))}
-          className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-green-300 focus:outline-none focus:border-green-500" />
+          disabled={locked}
+          className={`flex-1 border rounded-lg px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-green-500 ${locked?"bg-slate-800/50 border-slate-700/50 text-slate-500 cursor-not-allowed":"bg-slate-800 border-slate-700 text-green-300"}`} />
         <span className="text-slate-500 text-[10px] w-8">{unit}</span>
       </div>
     </div>
   )
 
   return (
-    <div className={`bg-slate-900 border border-slate-800 rounded-2xl transition-all duration-300 ${collapsed?"w-10":"w-72"} shrink-0 overflow-hidden flex flex-col`}>
-      <button onClick={onToggle}
-        className="flex items-center gap-2 px-3 py-3 border-b border-slate-800 w-full hover:bg-slate-800/50 transition-colors">
-        <PackageOpen size={13} className="text-green-400 shrink-0"/>
-        {!collapsed && <span className="text-[10px] font-mono font-bold text-slate-300 uppercase tracking-wider flex-1 text-left">Payload Config</span>}
-        {collapsed ? <ChevronRight size={11} className="text-slate-600"/> : <ChevronLeft size={11} className="text-slate-600"/>}
-      </button>
+    <div className={`border rounded-2xl transition-all duration-300 ${locked?"bg-slate-900/70 border-amber-900/50":"bg-slate-900 border-slate-800"} ${collapsed?"w-10":"w-72"} shrink-0 overflow-hidden flex flex-col`}>
+      <div className="flex items-center gap-2 px-3 py-3 border-b border-slate-800 w-full">
+        <button onClick={onToggle} className="flex items-center gap-2 flex-1 hover:opacity-80 transition-opacity">
+          <PackageOpen size={13} className={locked?"text-amber-400":"text-green-400"} />
+          {!collapsed && <span className={`text-[10px] font-mono font-bold uppercase tracking-wider flex-1 text-left ${locked?"text-amber-300":"text-slate-300"}`}>
+            {locked ? "📋 PAYLOAD STANDAR" : "Payload Config"}
+          </span>}
+          {collapsed ? <ChevronRight size={11} className="text-slate-600"/> : <ChevronLeft size={11} className="text-slate-600"/>}
+        </button>
+        {!collapsed && (
+          <button onClick={onToggleLock} title={locked?"Buka kunci (Supervisor)":"Kunci sebagai standar"}
+            className={`p-1.5 rounded-lg transition-colors shrink-0 ${locked?"bg-amber-900/40 border border-amber-700 text-amber-400 hover:bg-amber-900/60":"bg-slate-800 border border-slate-700 text-slate-400 hover:text-white"}`}>
+            {locked ? <Lock size={11}/> : <Unlock size={11}/>}
+          </button>
+        )}
+      </div>
+      {!collapsed && locked && (
+        <div className="mx-3 mt-2 px-2 py-1.5 bg-amber-900/20 border border-amber-900/40 rounded-lg">
+          <p className="text-[9px] text-amber-400 font-mono">🔒 PAYLOAD TERKUNCI — Standar Pengawas</p>
+          <p className="text-[8px] text-amber-600 mt-0.5">Peserta tidak dapat mengubah nilai ini</p>
+        </div>
+      )}
 
       {!collapsed && (
         <div className="flex-1 overflow-y-auto scada-scroll p-4 space-y-4">
@@ -534,15 +553,15 @@ function PayloadPanel({ payload, onChange, calcResult, onAutoLoad, collapsed, on
             </p>
             <div>
               <label className="text-[9px] text-slate-500 uppercase tracking-wider">Part Type</label>
-              <select value={payload.partType} onChange={e => set("partType", e.target.value)}
-                className="w-full mt-0.5 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-green-500">
+              <select value={payload.partType} onChange={e => set("partType", e.target.value)} disabled={locked}
+                className={`w-full mt-0.5 border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-green-500 ${locked?"bg-slate-800/50 border-slate-700/50 text-slate-500 cursor-not-allowed":"bg-slate-800 border-slate-700 text-slate-200"}`}>
                 {PART_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
             </div>
             <div>
               <label className="text-[9px] text-slate-500 uppercase tracking-wider">Plating Metal / めっき材</label>
-              <select value={payload.material} onChange={e => set("material", e.target.value)}
-                className="w-full mt-0.5 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-green-500">
+              <select value={payload.material} onChange={e => set("material", e.target.value)} disabled={locked}
+                className={`w-full mt-0.5 border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-green-500 ${locked?"bg-slate-800/50 border-slate-700/50 text-slate-500 cursor-not-allowed":"bg-slate-800 border-slate-700 text-slate-200"}`}>
                 {Object.entries(METAL_PROPS).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </div>
@@ -582,9 +601,13 @@ function PayloadPanel({ payload, onChange, calcResult, onAutoLoad, collapsed, on
             </div>
           )}
 
-          <button onClick={onAutoLoad} disabled={!calcResult}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white font-bold text-xs hover:opacity-90 transition-opacity disabled:opacity-40 flex items-center justify-center gap-2">
-            <Cpu size={13}/> AUTO LOAD TO SCADA / 自動設定
+          <button onClick={onAutoLoad} disabled={!calcResult || autoSeqActive}
+            className={`w-full py-3 rounded-xl text-white font-bold text-xs transition-all disabled:opacity-40 flex items-center justify-center gap-2 ${autoSeqActive?"bg-gradient-to-r from-emerald-600 to-teal-700 animate-pulse":"bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-90"}`}>
+            {autoSeqActive
+              ? <><motion.div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full"
+                  animate={{rotate:360}} transition={{duration:.8,repeat:Infinity,ease:"linear"}}/> AUTO LOAD BERJALAN...</>
+              : <><Cpu size={13}/> ▶ AUTO LOAD BERURUTAN</>
+            }
           </button>
         </div>
       )}
@@ -782,8 +805,11 @@ function JobHistoryPanel({ jobs, onExport, onClear }:
 // ════════════════════════════════════════════════════════════
 // RESULT PANEL — Phase 3
 // ════════════════════════════════════════════════════════════
-function ResultPanel({ result, plateColor, customColor, onReset }:
-  { result:PlatingResult; plateColor:PlateColor; customColor:string; onReset:()=>void }) {
+function ResultPanel({ result, plateColor, customColor, onReset, payload, calcResult, stationStates }:
+  { result:PlatingResult; plateColor:PlateColor; customColor:string; onReset:()=>void
+    payload:PayloadConfig; calcResult:CalcOutcome|null; stationStates:Record<string,StationState> }) {
+  const [, navigate] = useLocation()
+  const [copied, setCopied] = useState(false)
   const colorInfo = PLATE_COLORS[plateColor]
   const finishColor = plateColor==="custom"?customColor:colorInfo.color
   const cfg = {
@@ -793,63 +819,222 @@ function ResultPanel({ result, plateColor, customColor, onReset }:
     Failed:   { label:"Failed / 失敗",    color:"text-red-400",    bg:"bg-red-900/40 border-red-700",       icon:<X size={18}/> },
   }[result.status]
 
+  const mekki = stationStates["mekki"]
+  const denkai = stationStates["denkai"]
+
+  // Comparison rows: participant vs payload standard
+  const comparison = [
+    {
+      label:"Target Thickness", unit:"μm",
+      payload: payload.targetThickness,
+      actual: result.thickness,
+      ok: Math.abs(result.thickness - payload.targetThickness) <= payload.targetThickness * 0.15
+    },
+    {
+      label:"Plating Voltage", unit:"V",
+      payload: calcResult ? `${calcResult.voltageMin}–${calcResult.voltageMax}` : "—",
+      actual: result.voltage.toFixed(1),
+      ok: calcResult ? result.voltage >= calcResult.voltageMin && result.voltage <= calcResult.voltageMax : true
+    },
+    {
+      label:"Plating Current", unit:"A",
+      payload: calcResult ? `${calcResult.suggestedCurrent}` : "—",
+      actual: result.current.toFixed(1),
+      ok: calcResult ? Math.abs(result.current - calcResult.suggestedCurrent) <= 1.5 : true
+    },
+    {
+      label:"Process Time (めっき)", unit:"s",
+      payload: calcResult ? calcResult.estimatedTime : "—",
+      actual: result.time,
+      ok: calcResult ? Math.abs(result.time - calcResult.estimatedTime) <= calcResult.estimatedTime * 0.2 : true
+    },
+    {
+      label:"Mekki Temp", unit:"°C",
+      payload: "40–65",
+      actual: Math.round(mekki?.temp ?? 0),
+      ok: (mekki?.temp ?? 0) >= 40 && (mekki?.temp ?? 0) <= 65
+    },
+    {
+      label:"Denkai Voltage", unit:"V",
+      payload: "4–8",
+      actual: (denkai?.voltage ?? 0).toFixed(1),
+      ok: (denkai?.voltage ?? 0) >= 4 && (denkai?.voltage ?? 0) <= 8
+    },
+  ]
+
+  const buildCopyText = () => {
+    const lines = [
+      "=== HASIL SIMULASI ELEKTROPLATING ===",
+      `Tanggal    : ${new Date().toLocaleString("id-ID")}`,
+      `Part       : ${payload.partType}`,
+      `Material   : ${METAL_PROPS[payload.material]?.label ?? payload.material}`,
+      `Warna      : ${PLATE_COLORS[plateColor]?.label ?? plateColor}`,
+      `Quantity   : ${payload.quantity} pcs`,
+      "",
+      "--- HASIL AKHIR ---",
+      `Ketebalan  : ${result.thickness} μm  (target: ${payload.targetThickness} μm)`,
+      `Quality    : ${result.qualityScore}/100`,
+      `Status     : ${result.status}`,
+      "",
+      "--- SETTING PESERTA ---",
+      `Voltage    : ${result.voltage} V`,
+      `Current    : ${result.current} A`,
+      `Waktu      : ${result.time} s`,
+      "",
+      "--- PAYLOAD STANDAR (Pengawas) ---",
+      `Target Tebal : ${payload.targetThickness} μm`,
+      `Saran Arus   : ${calcResult?.suggestedCurrent ?? "—"} A`,
+      `Range Volt   : ${calcResult?.voltageMin ?? "—"}–${calcResult?.voltageMax ?? "—"} V`,
+      `Est. Waktu   : ${calcResult ? fmtTime(calcResult.estimatedTime) : "—"}`,
+      "",
+      "--- PERBANDINGAN ---",
+      ...comparison.map(c => `${c.label.padEnd(24)}: ${String(c.actual).padEnd(10)} vs Standar: ${String(c.payload).padEnd(10)} ${c.ok ? "✓" : "✗"}`),
+      "",
+      "--- ANALISIS PROSES ---",
+      ...result.details,
+      "",
+      `[Data ini bisa digunakan untuk pengukuran ketebalan]`,
+      JSON.stringify({
+        partType: payload.partType,
+        material: payload.material,
+        thickness: result.thickness,
+        qualityScore: result.qualityScore,
+        status: result.status,
+        voltage: result.voltage,
+        current: result.current,
+        time: result.time,
+        plateColor: finishColor,
+      }, null, 2)
+    ]
+    return lines.join("\n")
+  }
+
+  const handleCopy = () => {
+    const text = buildCopyText()
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true); setTimeout(() => setCopied(false), 2500)
+    }).catch(() => {
+      const el = document.createElement("textarea"); el.value = text
+      document.body.appendChild(el); el.select(); document.execCommand("copy"); document.body.removeChild(el)
+      setCopied(true); setTimeout(() => setCopied(false), 2500)
+    })
+  }
+
+  const goToMeasurement = () => {
+    // Store result in session for measurement page
+    const data = { partType:payload.partType, material:payload.material, thickness:result.thickness,
+      qualityScore:result.qualityScore, status:result.status, voltage:result.voltage,
+      current:result.current, time:result.time, plateColor:finishColor }
+    try { sessionStorage.setItem("plating_result", JSON.stringify(data)) } catch {}
+    navigate("/pengukuran")
+  }
+
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-      <motion.div className="max-w-lg w-full space-y-5" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <motion.div className="max-w-2xl w-full space-y-4 py-6" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
         <div className="text-center">
           <p className="text-slate-500 text-xs font-mono uppercase tracking-wider mb-2">Plating Result / めっき結果</p>
-          <h2 className="text-2xl font-bold text-white">Production Complete</h2>
+          <h2 className="text-2xl font-bold text-white">Produksi Selesai</h2>
         </div>
-        {/* Plated part visual */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center justify-center" style={{ height:140 }}>
-          <motion.div className="relative w-40 h-24 rounded-xl overflow-hidden shadow-2xl"
-            initial={{ rotateY:-30 }} animate={{ rotateY:0 }} transition={{ type:"spring", stiffness:120 }}>
+
+        {/* Plated part visual with shimmer animation */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex items-center justify-center gap-8" style={{ height:160 }}>
+          <motion.div className="relative w-44 h-28 rounded-xl overflow-hidden shadow-2xl"
+            initial={{ rotateY:-40, scale:0.8 }} animate={{ rotateY:0, scale:1 }} transition={{ type:"spring", stiffness:100, delay:0.1 }}>
             <div className={`absolute inset-0 bg-gradient-to-r ${plateColor!=="custom"?colorInfo.gradient:""}`}
               style={plateColor==="custom"?{ background:`linear-gradient(135deg,${finishColor},${finishColor}cc,${finishColor}66)` }:{}} />
             {result.status==="Excellent" && (
               <motion.div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent"
-                animate={{ x:["-100%","200%"] }} transition={{ duration:2, repeat:Infinity, ease:"linear" }} />
+                animate={{ x:["-100%","200%"] }} transition={{ duration:1.8, repeat:Infinity, ease:"linear" }} />
             )}
             {result.status==="Good" && <div className="absolute inset-0 bg-white/10" />}
-            {result.status==="Poor"   && <div className="absolute inset-0" style={{ backgroundImage:"repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(0,0,0,0.25) 3px,rgba(0,0,0,0.25) 4px)" }} />}
+            {result.status==="Poor" && <div className="absolute inset-0" style={{ backgroundImage:"repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(0,0,0,0.25) 3px,rgba(0,0,0,0.25) 4px)" }} />}
             {result.status==="Failed" && <div className="absolute inset-0" style={{ backgroundImage:"repeating-linear-gradient(45deg,transparent,transparent 2px,rgba(0,0,0,0.45) 2px,rgba(0,0,0,0.45) 5px)" }} />}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-2xl">{result.status==="Excellent"?"✨":result.status==="Good"?"✓":result.status==="Poor"?"⚠":"✗"}</span>
+            </div>
             <div className="absolute bottom-2 right-2">
               <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${cfg.bg} ${cfg.color}`}>{result.status}</span>
             </div>
           </motion.div>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { label:"Thickness", val:result.thickness, unit:"μm", color:"text-green-400" },
-            { label:"Quality Score", val:result.qualityScore, unit:"/100", color:result.qualityScore>=70?"text-green-400":result.qualityScore>=40?"text-yellow-400":"text-red-400" },
-          ].map(s => (
-            <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
-              <p className="text-[9px] text-slate-500 uppercase mb-1">{s.label}</p>
-              <p className={`text-2xl font-black ${s.color}`}>{s.val}</p>
-              <p className="text-[10px] text-slate-400">{s.unit}</p>
+          {/* Reflection */}
+          <div className="space-y-1">
+            <p className="text-slate-400 text-xs">{payload.partType.split("/")[0].trim()}</p>
+            <p className="text-slate-200 text-sm font-bold">{METAL_PROPS[payload.material]?.label.split("/")[0].trim()}</p>
+            <p className={`text-3xl font-black ${cfg.color}`}>{result.thickness} <span className="text-lg font-normal text-slate-400">μm</span></p>
+            <div className="w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <motion.div className="h-full rounded-full" initial={{ width:0 }} animate={{ width:`${result.qualityScore}%`}} transition={{ duration:1.2, delay:0.3 }}
+                style={{ backgroundColor:result.qualityScore>=70?"#10b981":result.qualityScore>=40?"#f59e0b":"#ef4444" }} />
             </div>
-          ))}
+            <p className="text-[10px] text-slate-500">Quality: {result.qualityScore}/100</p>
+          </div>
+        </div>
+
+        {/* Quick stats */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <p className="text-[9px] text-slate-500 uppercase mb-1">Thickness</p>
+            <p className="text-2xl font-black text-green-400">{result.thickness}</p>
+            <p className="text-[10px] text-slate-400">μm</p>
+          </div>
+          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <p className="text-[9px] text-slate-500 uppercase mb-1">Quality Score</p>
+            <p className={`text-2xl font-black ${result.qualityScore>=70?"text-green-400":result.qualityScore>=40?"text-yellow-400":"text-red-400"}`}>{result.qualityScore}</p>
+            <p className="text-[10px] text-slate-400">/100</p>
+          </div>
           <div className={`border rounded-xl p-3 text-center ${cfg.bg}`}>
             <p className="text-[9px] text-slate-400 uppercase mb-1">Status</p>
-            <div className={`flex items-center justify-center gap-1 ${cfg.color}`}>{cfg.icon}</div>
-            <p className={`text-[10px] font-bold mt-1 ${cfg.color}`}>{result.status}</p>
+            <div className={`flex items-center justify-center gap-1 ${cfg.color} mb-1`}>{cfg.icon}</div>
+            <p className={`text-[10px] font-bold ${cfg.color}`}>{cfg.label}</p>
           </div>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div className="flex justify-between text-[10px] text-slate-400 mb-2"><span>Quality</span><span>{result.qualityScore}%</span></div>
-          <div className="h-2.5 bg-slate-800 rounded-full overflow-hidden">
-            <motion.div className="h-full rounded-full" initial={{ width:0 }} animate={{ width:`${result.qualityScore}%`}} transition={{ duration:1 }}
-              style={{ backgroundColor:result.qualityScore>=70?"#10b981":result.qualityScore>=40?"#f59e0b":"#ef4444" }} />
+
+        {/* Comparison table: Peserta vs Payload Standar */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
+            <BarChart3 size={11} className="text-amber-400"/>
+            <p className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Perbandingan Setting Peserta vs Payload Standar</p>
+          </div>
+          <div className="divide-y divide-slate-800/60">
+            <div className="grid grid-cols-3 px-4 py-2 text-[9px] font-mono text-slate-500 uppercase tracking-wider">
+              <span>Parameter</span><span className="text-center">Peserta</span><span className="text-center">Standar (Payload)</span>
+            </div>
+            {comparison.map((c, i) => (
+              <div key={i} className={`grid grid-cols-3 px-4 py-2.5 items-center ${!c.ok ? "bg-red-950/10" : ""}`}>
+                <span className="text-[10px] text-slate-400">{c.label}</span>
+                <span className={`text-[11px] font-mono font-bold text-center ${c.ok?"text-green-400":"text-red-400"}`}>
+                  {String(c.actual)} {c.unit}
+                </span>
+                <div className="flex items-center justify-center gap-1.5">
+                  <span className="text-[10px] font-mono text-slate-300">{String(c.payload)} {c.unit}</span>
+                  <span className={`text-[9px] font-bold ${c.ok?"text-green-400":"text-red-400"}`}>{c.ok?"✓":"✗"}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
+
+        {/* Process analysis */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1.5">
           <p className="text-[9px] font-mono text-slate-500 uppercase tracking-wider mb-2">Process Analysis / 工程分析</p>
           {result.details.map((d,i) => (
             <p key={i} className={`text-xs font-mono ${d.startsWith("✓")||d.startsWith("★")?"text-green-400":d.startsWith("⚠")?"text-yellow-400":"text-red-400"}`}>{d}</p>
           ))}
         </div>
+
+        {/* Action buttons */}
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={handleCopy}
+            className={`py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${copied?"bg-green-600 text-white":"bg-amber-600 hover:bg-amber-500 text-white"}`}>
+            {copied ? <><CheckCircle2 size={15}/> Data Tersalin!</> : <><Copy size={15}/> Copy Data Hasil</>}
+          </button>
+          <button onClick={goToMeasurement}
+            className="py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-700 hover:opacity-90 text-white font-bold text-sm flex items-center justify-center gap-2">
+            <Ruler size={15}/> Ke Pengukuran Ketebalan <ArrowRight size={13}/>
+          </button>
+        </div>
         <button onClick={onReset} className="w-full py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2">
-          <RotateCcw size={15}/> New Simulation / 再シミュレーション
+          <RotateCcw size={15}/> Simulasi Baru / 再シミュレーション
         </button>
       </motion.div>
     </div>
@@ -1009,10 +1194,17 @@ export default function ProductionLane() {
   const [logs,         setLogs]        = useState<LogEntry[]>([{ time:"00:00:00", msg:"システム待機 / System standby", type:"info" }])
   const [dialogSt,     setDialogSt]    = useState<string|null>(null)
   const [result,       setResult]      = useState<PlatingResult|null>(null)
+  const [finalStates,  setFinalStates] = useState<Record<string,StationState>>(
+    () => Object.fromEntries(STATIONS.map(s => [s.id, initStation(s)]))
+  )
   // Payload + Calc
-  const [payload,      setPayload]     = useState<PayloadConfig>(DEFAULT_PAYLOAD)
-  const [calcResult,   setCalcResult]  = useState<CalcOutcome|null>(null)
-  const [payloadOpen,  setPayloadOpen] = useState(true)
+  const [payload,        setPayload]       = useState<PayloadConfig>(DEFAULT_PAYLOAD)
+  const [calcResult,     setCalcResult]    = useState<CalcOutcome|null>(null)
+  const [payloadOpen,    setPayloadOpen]   = useState(true)
+  const [supervisorLocked, setSupervisorLocked] = useState(false)
+  // Sequential AutoLoad
+  const [autoSeqActive,  setAutoSeqActive] = useState(false)
+  const [autoSeqIdx,     setAutoSeqIdx]    = useState(-1)
   // Progress monitor
   const [mekkiElapsed, setMekkiElapsed] = useState(0)
   const [thickHistory, setThickHistory] = useState<ThickPt[]>([])
@@ -1096,23 +1288,58 @@ export default function ProductionLane() {
     addLog("⚡ シミュレーション開始 / Simulation started","ok")
   }
 
+  // ── Sequential AutoLoad effect ──────────────────────────
+  useEffect(() => {
+    if (!autoSeqActive || autoSeqIdx < 0 || autoSeqIdx >= STATIONS.length) return
+    const currentStation = STATIONS[autoSeqIdx]
+    const st = states[currentStation.id]
+    if (st.status === "completed") {
+      const nextIdx = autoSeqIdx + 1
+      if (nextIdx >= STATIONS.length) {
+        setAutoSeqActive(false)
+        setAutoSeqIdx(-1)
+        setItemLoaded(false)
+        setItemPos(-1)
+        addLog("🏁 AUTO LOAD selesai — semua proses berurutan selesai!", "ok")
+      } else {
+        setItemPos(nextIdx)
+        setAutoSeqIdx(nextIdx)
+        update(STATIONS[nextIdx].id, { timerRunning: true, status: "running" })
+        addLog(`→ Auto: ${STATIONS[nextIdx].jp} (${STATIONS[nextIdx].en}) dimulai`, "info")
+      }
+    }
+  }, [states, autoSeqActive, autoSeqIdx])
+
   const handleAutoLoad = () => {
     if (!calcResult) return
     const c = Math.min(Math.max(calcResult.suggestedCurrent, 0.5), 10)
     const v = parseFloat(((calcResult.voltageMin+calcResult.voltageMax)/2).toFixed(1))
     const t = calcResult.estimatedTime
-    STATIONS.forEach(s => update(s.id, { power:true, heater:true, filter:s.hasFilter }))
-    update("mekki", { current:c, voltage:v, totalTime:t, timeLeft:t, power:true, heater:true, filter:true })
+
+    // Power ON all stations + set parameters — but do NOT start timers yet
+    STATIONS.forEach(s => update(s.id, { power:true, heater:true, filter:s.hasFilter, timerRunning:false, status:"idle" }))
+    update("mekki",  { current:c, voltage:v, totalTime:t, timeLeft:t, power:true, heater:true, filter:true })
     update("denkai", { current:2, voltage:calcResult.voltageMin>4?calcResult.voltageMin:6, totalTime:180, timeLeft:180, power:true, heater:true, filter:true })
+
+    addLog(`🤖 AUTO LOAD BERURUTAN: ${payload.partType} × ${payload.quantity}pcs | I=${c}A V=${v}V t=${fmtTime(t)}`, "ok")
+    addLog(`📦 Barang dimuat — memulai dari ${STATIONS[0].jp} (${STATIONS[0].en})`, "info")
+
+    // Load item and start sequential process
     setTimeout(() => {
-      STATIONS.forEach(s => update(s.id, { timerRunning:true, status:"running" }))
-      addLog(`🤖 AUTO LOAD: ${payload.partType} × ${payload.quantity}pcs | I=${c}A V=${v}V t=${fmtTime(t)}`,"ok")
-    }, 800)
+      setItemLoaded(true)
+      setItemPos(0)
+      setAutoSeqActive(true)
+      setAutoSeqIdx(0)
+      update(STATIONS[0].id, { timerRunning:true, status:"running" })
+      addLog(`▶ Proses ${STATIONS[0].jp} dimulai`, "info")
+    }, 600)
   }
 
   const handleFinish = () => {
     const r = calcPlatingResult(states)
-    setResult(r); setPhase("result")
+    setResult(r)
+    setFinalStates({ ...states })
+    setPhase("result")
     const job: JobRecord = {
       id:Date.now().toString(), date:new Date().toLocaleDateString(),
       partType:payload.partType, material:payload.material,
@@ -1151,6 +1378,7 @@ export default function ProductionLane() {
     setStates(Object.fromEntries(STATIONS.map(s => [s.id, initStation(s)])))
     setItemPos(-1); setItemLoaded(false); setResult(null)
     setMekkiElapsed(0); setThickHistory([])
+    setAutoSeqActive(false); setAutoSeqIdx(-1)
     setLogs([{ time:now(), msg:"システムリセット / System reset","type":"info" }])
   }
 
@@ -1173,7 +1401,7 @@ export default function ProductionLane() {
 
   // ── Render
   if (phase==="setup") return <ColorSelector onStart={handleStart}/>
-  if (phase==="result" && result) return <ResultPanel result={result} plateColor={plateColor} customColor={customColor} onReset={handleReset}/>
+  if (phase==="result" && result) return <ResultPanel result={result} plateColor={plateColor} customColor={customColor} onReset={handleReset} payload={payload} calcResult={calcResult} stationStates={finalStates}/>
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col overflow-hidden">
@@ -1215,7 +1443,8 @@ export default function ProductionLane() {
 
         {/* ── LEFT: Payload + Decision + Progress ── */}
         <PayloadPanel payload={payload} onChange={setPayload} calcResult={calcResult}
-          onAutoLoad={handleAutoLoad} collapsed={!payloadOpen} onToggle={()=>setPayloadOpen(o=>!o)}/>
+          onAutoLoad={handleAutoLoad} collapsed={!payloadOpen} onToggle={()=>setPayloadOpen(o=>!o)}
+          locked={supervisorLocked} onToggleLock={()=>setSupervisorLocked(l=>!l)} autoSeqActive={autoSeqActive}/>
 
         {/* ── RIGHT: SCADA main area ── */}
         <div className="flex-1 flex flex-col gap-3 p-4 overflow-y-auto scada-scroll min-w-0">
@@ -1229,17 +1458,25 @@ export default function ProductionLane() {
             {allDone && (
               <button onClick={handleFinish}
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 text-white text-xs font-bold animate-pulse">
-                <Award size={11}/> View Result
+                <Award size={11}/> Lihat Hasil
               </button>
+            )}
+            {autoSeqActive && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-900/40 border border-emerald-700 text-emerald-300 text-[10px] font-mono">
+                <motion.div className="w-2 h-2 rounded-full bg-emerald-400"
+                  animate={{ opacity:[1,.3,1] }} transition={{ duration:.6, repeat:Infinity }}/>
+                AUTO SEQ: {autoSeqIdx>=0&&autoSeqIdx<STATIONS.length?`${STATIONS[autoSeqIdx].jp} (${autoSeqIdx+1}/${STATIONS.length})`:"selesai"}
+              </div>
             )}
             <div className="flex-1"/>
             <div className="flex items-center gap-2 border-l border-slate-700 pl-3">
               <span className="text-[9px] text-slate-500 font-mono">ITEM:</span>
               <input value={partName} onChange={e => setPartName(e.target.value)}
-                className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-green-300 w-24 focus:outline-none focus:border-green-500"/>
-              <button onClick={loadItem} disabled={itemLoaded}
+                disabled={autoSeqActive}
+                className="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-green-300 w-24 focus:outline-none focus:border-green-500 disabled:opacity-50"/>
+              <button onClick={loadItem} disabled={itemLoaded || autoSeqActive}
                 className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold disabled:opacity-40">Load</button>
-              {itemLoaded && (
+              {itemLoaded && !autoSeqActive && (
                 <button onClick={advanceItem}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">→ Advance</button>
               )}

@@ -17,6 +17,7 @@ import MekkiTest from "@/pages/MekkiTest";
 import Safety from "@/pages/Safety";
 import ProductionLane from "@/pages/ProductionLane";
 import QCCheck from "@/pages/QCCheck";
+import ThicknessMeasurement from "@/pages/ThicknessMeasurement";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -45,6 +46,7 @@ function Router() {
           <Route path="/safety" component={Safety} />
           <Route path="/produksi" component={ProductionLane} />
           <Route path="/qc" component={QCCheck} />
+          <Route path="/pengukuran" component={ThicknessMeasurement} />
           <Route component={NotFound} />
         </Switch>
       </main>
