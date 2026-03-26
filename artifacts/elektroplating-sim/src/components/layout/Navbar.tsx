@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter"
 import {
   Beaker, BookOpen, Activity, Calculator, FileQuestion,
   GraduationCap, BookMarked, ShieldAlert, FlaskConical,
-  Menu, X, Factory, Globe
+  Menu, X, Factory, Globe, ScanSearch
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLang } from "@/contexts/LanguageContext"
@@ -15,6 +15,7 @@ const ALL_ITEMS = [
   { href: "/kuis",       labelKey: "kuis",       icon: FileQuestion },
   { href: "/glosarium",  labelKey: "glosarium",  icon: BookMarked },
   { href: "/produksi",   label: "Produksi",     icon: Factory },
+  { href: "/qc",         label: "QC Check",     icon: ScanSearch },
   { href: "/mekki-test", label: "めっきTest",   icon: FlaskConical },
   { href: "/safety",     label: "Safety",       icon: ShieldAlert },
   { href: "/ujian",      label: "Ujian",        icon: GraduationCap },
