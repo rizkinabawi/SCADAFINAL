@@ -46,7 +46,41 @@ const PLATE_META: Record<PlateType, {
   black:  { base:"#303840", hi:"#606870", lo:"#141820", defect:"#000408", label:"Black Ni / 黒ニッケル" },
 }
 
-const TOTAL_ITEMS = 15
+const ITEMS_PER_PACK = 20
+
+// ═══════════════════════════════════════════
+// PACK DEFINITIONS (10 packs)
+// ═══════════════════════════════════════════
+interface PackConfig {
+  id: number
+  name: string
+  nameJp: string
+  desc: string
+  shapes: PartShape[]
+  plates: PlateType[]
+  timeLo: number
+  timeHi: number
+  ngRatio: number  // 0–1 probability of NG
+  difficulty: "Easy" | "Normal" | "Hard" | "Expert"
+  color: string
+}
+
+const PACKS: PackConfig[] = [
+  { id:1,  name:"Sesi Dasar",      nameJp:"基礎セッション",    desc:"Semua bentuk & plating, waktu santai (8s)", shapes:["washer","hex","plate","ring"], plates:["gold","chrome","zinc","black"], timeLo:7,  timeHi:9,  ngRatio:0.4, difficulty:"Easy",   color:"#10b981" },
+  { id:2,  name:"Gold & Chrome",   nameJp:"金・クロムめっき",  desc:"Fokus Gold dan Chrome, cacat tipis",          shapes:["washer","hex","plate","ring"], plates:["gold","chrome"],                timeLo:6,  timeHi:8,  ngRatio:0.45,difficulty:"Easy",   color:"#f59e0b" },
+  { id:3,  name:"Zinc & Black Ni", nameJp:"亜鉛・黒ニッケル", desc:"Zinc dan Black Nickel, warna lebih gelap",    shapes:["washer","hex","plate","ring"], plates:["zinc","black"],                 timeLo:6,  timeHi:7,  ngRatio:0.5, difficulty:"Normal", color:"#7dd3fc" },
+  { id:4,  name:"Washer Focus",    nameJp:"ワッシャー専門",    desc:"Hanya washer — lihat baret di lingkaran",    shapes:["washer"],                       plates:["gold","chrome","zinc","black"], timeLo:5,  timeHi:7,  ngRatio:0.5, difficulty:"Normal", color:"#a78bfa" },
+  { id:5,  name:"Hex Nut Focus",   nameJp:"六角ナット専門",   desc:"Hanya hex nut — perhatikan facet",            shapes:["hex"],                          plates:["gold","chrome","zinc","black"], timeLo:5,  timeHi:7,  ngRatio:0.5, difficulty:"Normal", color:"#fb923c" },
+  { id:6,  name:"Fast Track",      nameJp:"スピードコース",    desc:"Waktu singkat! (4–5s) semua bentuk",          shapes:["washer","hex","plate","ring"], plates:["gold","chrome","zinc","black"], timeLo:4,  timeHi:5,  ngRatio:0.5, difficulty:"Hard",   color:"#ef4444" },
+  { id:7,  name:"High Density",    nameJp:"高密度欠陥",        desc:"NG ratio tinggi (60%), cacat lebih banyak",   shapes:["washer","hex","plate","ring"], plates:["gold","chrome","zinc","black"], timeLo:5,  timeHi:7,  ngRatio:0.6, difficulty:"Hard",   color:"#f43f5e" },
+  { id:8,  name:"Plate & Ring",    nameJp:"板・リング専門",    desc:"Bracket dan O-ring saja",                     shapes:["plate","ring"],                 plates:["gold","chrome","zinc","black"], timeLo:6,  timeHi:7,  ngRatio:0.5, difficulty:"Normal", color:"#38bdf8" },
+  { id:9,  name:"Multi-Defect",    nameJp:"複合欠陥",          desc:"Cacat majemuk, sulit terdeteksi",             shapes:["washer","hex","plate","ring"], plates:["gold","chrome","zinc","black"], timeLo:5,  timeHi:6,  ngRatio:0.55,difficulty:"Hard",   color:"#c084fc" },
+  { id:10, name:"Expert Mode",     nameJp:"エキスパート",      desc:"Waktu 3–4s, semua jenis, batas tertinggi",    shapes:["washer","hex","plate","ring"], plates:["gold","chrome","zinc","black"], timeLo:3,  timeHi:4,  ngRatio:0.5, difficulty:"Expert", color:"#dc2626" },
+]
+
+const DIFF_COLOR: Record<string, string> = {
+  Easy:"text-green-400", Normal:"text-blue-400", Hard:"text-orange-400", Expert:"text-red-400"
+}
 
 // ═══════════════════════════════════════════
 // RANDOM HELPERS
@@ -110,15 +144,20 @@ function shapeInside(shape: PartShape) {
   }
 }
 
-function generateItem(id: number): TestItem {
-  const isNG    = Math.random() < 0.5
-  const shape   = pick<PartShape>(["washer","hex","plate","ring"])
-  const plate   = pick<PlateType>(["gold","chrome","zinc","black"])
+function generateItem(id: number, pack?: PackConfig): TestItem {
+  const cfg     = pack ?? PACKS[0]
+  const isNG    = Math.random() < cfg.ngRatio
+  const shape   = pick<PartShape>(cfg.shapes)
+  const plate   = pick<PlateType>(cfg.plates)
   return {
     id, isNG, shape, plate,
     defects: makeDefects(shape, isNG),
-    timeLimit: rnd(5, 7),
+    timeLimit: rnd(cfg.timeLo, cfg.timeHi),
   }
+}
+
+function generatePackItems(pack: PackConfig): TestItem[] {
+  return Array.from({ length: ITEMS_PER_PACK }, (_, i) => generateItem(i + 1, pack))
 }
 
 // ═══════════════════════════════════════════
@@ -316,14 +355,15 @@ function CountdownRing({ pct, seconds }: { pct: number; seconds: number }) {
 // MAIN — QCCheck
 // ═══════════════════════════════════════════
 export default function QCCheck() {
-  const [items]       = useState<TestItem[]>(() => Array.from({length:TOTAL_ITEMS}, (_,i) => generateItem(i+1)))
-  const [phase,       setPhase]     = useState<Phase>("intro")
-  const [idx,         setIdx]       = useState(0)
-  const [answers,     setAnswers]   = useState<Answer[]>([])
-  const [timeLeft,    setTimeLeft]  = useState(0)
-  const [feedbackOK,  setFeedback]  = useState<boolean|null>(null)
-  const [frozen,      setFrozen]    = useState(false)
-  const [userName,    setUserName]  = useState("")
+  const [selectedPack, setSelectedPack] = useState<PackConfig>(PACKS[0])
+  const [items,        setItems]        = useState<TestItem[]>(() => generatePackItems(PACKS[0]))
+  const [phase,        setPhase]        = useState<Phase>("intro")
+  const [idx,          setIdx]          = useState(0)
+  const [answers,      setAnswers]      = useState<Answer[]>([])
+  const [timeLeft,     setTimeLeft]     = useState(0)
+  const [feedbackOK,   setFeedback]     = useState<boolean|null>(null)
+  const [frozen,       setFrozen]       = useState(false)
+  const [userName,     setUserName]     = useState("")
 
   const tickRef    = useRef<number>()
   const startedAt  = useRef<number>(0)
@@ -332,16 +372,14 @@ export default function QCCheck() {
   const item = items[idx]
 
   // ── Start a new test item ──────────────────
-  const startItem = useCallback((i: number) => {
-    if (i >= TOTAL_ITEMS) { setPhase("result"); return }
+  const startItem = useCallback((i: number, packItems: TestItem[]) => {
+    if (i >= ITEMS_PER_PACK) { setPhase("result"); return }
     setIdx(i)
     setFrozen(false)
     setPhase("ready")
-    const limit = items[i].timeLimit
+    const limit = packItems[i].timeLimit
     currentMax.current = limit
     setTimeLeft(limit)
-
-    // Short "ready" flash then start timer
     setTimeout(() => {
       setPhase("testing")
       startedAt.current = Date.now()
@@ -352,15 +390,16 @@ export default function QCCheck() {
         setTimeLeft(left)
         if (left <= 0) {
           clearInterval(tickRef.current)
-          handleAnswer("timeout", items[i])
+          handleAnswer("timeout", packItems[i], packItems)
         }
       }, 80)
     }, 600)
-  }, [items]) // eslint-disable-line
+  }, []) // eslint-disable-line
 
-  const handleAnswer = useCallback((ans: "OK" | "NG" | "timeout", forcedItem?: TestItem) => {
+  const handleAnswer = useCallback((ans: "OK" | "NG" | "timeout", forcedItem?: TestItem, packItems?: TestItem[]) => {
     clearInterval(tickRef.current)
-    const it = forcedItem ?? items[idx]
+    const resolvedItems = packItems ?? items
+    const it = forcedItem ?? resolvedItems[idx]
     const correct = ans === "timeout" ? false : (ans === "OK") === !it.isNG
     setFrozen(true)
     setFeedback(correct)
@@ -368,7 +407,7 @@ export default function QCCheck() {
     setPhase("feedback")
     setTimeout(() => {
       setFeedback(null)
-      startItem(idx + 1 + (forcedItem ? 0 : 0))
+      startItem(idx + 1, resolvedItems)
     }, 900)
   }, [idx, items, timeLeft, startItem]) // eslint-disable-line
 
@@ -394,33 +433,73 @@ export default function QCCheck() {
                 : pct >= 60 ? { label:"要訓練 / Needs Training", color:"text-yellow-400", pass:false }
                 :             { label:"不合格 / Fail",      color:"text-red-400",   pass:false }
 
-  // ── INTRO ──────────────────────────────────
+  // ── INTRO + PACK SELECTION ──────────────────
   if (phase === "intro") return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-      <motion.div className="max-w-md w-full" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
-        <div className="text-center mb-8">
+    <div className="min-h-screen bg-slate-950 p-4 overflow-y-auto">
+      <motion.div className="max-w-2xl mx-auto py-6 space-y-6" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
+        {/* Header */}
+        <div className="text-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-400/10 border border-indigo-400/30 mb-4">
             <Eye size={13} className="text-indigo-400"/>
-            <span className="text-indigo-400 text-xs font-mono tracking-widest">QC EYE TEST</span>
+            <span className="text-indigo-400 text-xs font-mono tracking-widest">QC EYE TEST · 目視検査</span>
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">目視精度テスト</h1>
-          <p className="text-slate-400 text-sm">Visual Acuity QC Inspection Test</p>
+          <h1 className="text-2xl font-bold text-white mb-1">QC Visual Inspection</h1>
+          <p className="text-slate-400 text-sm">10 Pack · 20 soal per sesi · Uji ketajaman mata QC</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-          <div className="space-y-3">
-            {[
-              { icon:"👁️", text:"Inspect each plated part for surface defects (scratches, dirt, pits)" },
-              { icon:"⏱️", text:"Each part shown for 5–7 seconds — decide quickly!" },
-              { icon:"🖱️", text:"Click OK if part looks clean, or NG if you spot a defect" },
-              { icon:"⌨️", text:"Keyboard: press O for OK, N for NG" },
-              { icon:"📊", text:`${TOTAL_ITEMS} parts total — your accuracy will be scored` },
-            ].map((r,i) => (
-              <div key={i} className="flex items-start gap-3 p-3 bg-slate-800/50 rounded-xl">
-                <span className="text-lg shrink-0">{r.icon}</span>
-                <p className="text-sm text-slate-300">{r.text}</p>
-              </div>
+        {/* Instructions */}
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          {[
+            { icon:"👁️", text:"Periksa cacat permukaan: baret, kotoran, lubang" },
+            { icon:"⏱️", text:"Setiap part punya batas waktu sesuai pack" },
+            { icon:"🖱️", text:"Klik OK jika bersih, NG jika ada cacat" },
+            { icon:"⌨️", text:"Keyboard: O = OK · N = NG" },
+          ].map((r,i) => (
+            <div key={i} className="flex items-start gap-2 p-2.5 bg-slate-800/50 rounded-xl">
+              <span className="text-base shrink-0">{r.icon}</span>
+              <p className="text-xs text-slate-300">{r.text}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Pack selection grid */}
+        <div>
+          <p className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mb-3">Pilih Pack Sesi (10 pack tersedia)</p>
+          <div className="grid grid-cols-2 gap-2">
+            {PACKS.map(pack => (
+              <button key={pack.id} onClick={() => setSelectedPack(pack)}
+                className={`text-left p-3 rounded-xl border-2 transition-all ${selectedPack.id === pack.id ? "border-2" : "border-slate-800 bg-slate-900 hover:border-slate-600"}`}
+                style={selectedPack.id === pack.id ? {
+                  borderColor: pack.color,
+                  background: `${pack.color}18`,
+                } : {}}>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] font-mono text-slate-500">Pack {pack.id}</span>
+                  <span className={`text-[9px] font-bold ${DIFF_COLOR[pack.difficulty]}`}>{pack.difficulty}</span>
+                </div>
+                <p className="text-sm font-bold text-white">{pack.name}</p>
+                <p className="text-[9px] text-slate-400 font-mono">{pack.nameJp}</p>
+                <p className="text-[10px] text-slate-500 mt-1 leading-tight">{pack.desc}</p>
+                <div className="flex gap-2 mt-1.5 text-[9px] text-slate-600 font-mono">
+                  <span>⏱ {pack.timeLo}–{pack.timeHi}s</span>
+                  <span>·</span>
+                  <span>NG ~{Math.round(pack.ngRatio*100)}%</span>
+                </div>
+              </button>
             ))}
+          </div>
+        </div>
+
+        {/* Name + Start */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center gap-3 p-3 rounded-xl border"
+            style={{ borderColor: selectedPack.color + "60", background: selectedPack.color + "10" }}>
+            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: selectedPack.color }} />
+            <div>
+              <p className="text-white font-bold text-sm">Pack {selectedPack.id}: {selectedPack.name}</p>
+              <p className="text-slate-400 text-xs">{selectedPack.desc} · 20 soal</p>
+            </div>
+            <span className={`ml-auto text-[10px] font-bold ${DIFF_COLOR[selectedPack.difficulty]}`}>{selectedPack.difficulty}</span>
           </div>
 
           <div>
@@ -430,9 +509,16 @@ export default function QCCheck() {
               className="w-full mt-1.5 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 placeholder-slate-600"/>
           </div>
 
-          <button onClick={() => startItem(0)}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-700 text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
-            <Eye size={16}/> Start Test / テスト開始
+          <button onClick={() => {
+            const newItems = generatePackItems(selectedPack)
+            setItems(newItems)
+            setAnswers([])
+            setIdx(0)
+            startItem(0, newItems)
+          }}
+            className="w-full py-3.5 rounded-xl text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+            style={{ background: `linear-gradient(135deg, ${selectedPack.color}cc, ${selectedPack.color}88)` }}>
+            <Eye size={16}/> Mulai Pack {selectedPack.id}: {selectedPack.name}
             <ChevronRight size={16}/>
           </button>
         </div>
@@ -449,12 +535,17 @@ export default function QCCheck() {
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
         <motion.div className="max-w-lg w-full space-y-4" initial={{ opacity:0, y:20 }} animate={{ opacity:1, y:0 }}>
           <div className="text-center">
-            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-3 border ${grade.pass?"border-green-700 bg-green-900/30":"border-red-700 bg-red-900/20"}`}>
+            {/* Pack badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 border text-[10px] font-mono"
+              style={{ borderColor: selectedPack.color + "60", color: selectedPack.color, background: selectedPack.color + "15" }}>
+              Pack {selectedPack.id}: {selectedPack.name}
+            </div>
+            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-3 border ml-2 ${grade.pass?"border-green-700 bg-green-900/30":"border-red-700 bg-red-900/20"}`}>
               <Award size={13} className={grade.color}/>
               <span className={`text-xs font-mono font-bold ${grade.color}`}>{grade.label}</span>
             </div>
             {userName && <p className="text-slate-400 text-sm mb-1">{userName}</p>}
-            <p className="text-slate-500 text-xs font-mono">QC Eye Precision Test Results</p>
+            <p className="text-slate-500 text-xs font-mono">QC Eye Precision Test · {ITEMS_PER_PACK} soal</p>
           </div>
 
           {/* Score */}
@@ -462,7 +553,7 @@ export default function QCCheck() {
             <div className="text-6xl font-black mb-1" style={{
               color: pct>=90?"#10b981":pct>=75?"#60a5fa":pct>=60?"#f59e0b":"#ef4444"
             }}>{pct}<span className="text-2xl text-slate-500">%</span></div>
-            <p className="text-slate-400 text-sm">{correct} / {TOTAL_ITEMS} correct</p>
+            <p className="text-slate-400 text-sm">{correct} / {ITEMS_PER_PACK} correct</p>
             <div className="mt-4 h-2.5 bg-slate-800 rounded-full overflow-hidden">
               <motion.div className="h-full rounded-full"
                 initial={{ width:0 }} animate={{ width:`${pct}%`}} transition={{ duration:1, delay:.3 }}
@@ -489,7 +580,7 @@ export default function QCCheck() {
           {/* Per-item replay */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-800">
-              <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest">Item Breakdown</p>
+              <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest">Item Breakdown (20 soal)</p>
             </div>
             <div className="max-h-56 overflow-y-auto scada-log-scroll divide-y divide-slate-800/60">
               {answers.map((a, i) => (
@@ -520,10 +611,23 @@ export default function QCCheck() {
             </div>
           </div>
 
-          <button onClick={() => { setPhase("intro"); }}
-            className="w-full py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2">
-            <RotateCcw size={14}/> Retry Test / 再テスト
-          </button>
+          <div className="flex gap-3">
+            <button onClick={() => {
+              const newItems = generatePackItems(selectedPack)
+              setItems(newItems)
+              setAnswers([])
+              setIdx(0)
+              startItem(0, newItems)
+            }}
+              className="flex-1 py-3 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2"
+              style={{ background: `linear-gradient(135deg, ${selectedPack.color}cc, ${selectedPack.color}66)` }}>
+              <RotateCcw size={14}/> Ulang Pack Ini
+            </button>
+            <button onClick={() => setPhase("intro")}
+              className="flex-1 py-3 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-sm font-medium flex items-center justify-center gap-2">
+              <Eye size={14}/> Ganti Pack
+            </button>
+          </div>
         </motion.div>
       </div>
     )
@@ -538,26 +642,29 @@ export default function QCCheck() {
       {/* Header strip */}
       <div className="w-full max-w-xl mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Eye size={14} className="text-indigo-400"/>
-          <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">QC Eye Test</span>
+          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedPack.color }} />
+          <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest">
+            Pack {selectedPack.id}: {selectedPack.name}
+          </span>
           {userName && <span className="text-[10px] font-mono text-slate-600">· {userName}</span>}
         </div>
         <div className="flex items-center gap-2 text-[10px] font-mono">
-          <span className="text-slate-500">{idx+1}/{TOTAL_ITEMS}</span>
+          <span className="text-slate-500">{idx+1}/{ITEMS_PER_PACK}</span>
           <span className="text-green-400">✓{correct}</span>
           <span className="text-red-400">✗{total - correct}</span>
         </div>
       </div>
 
       {/* Progress bar (items) */}
-      <div className="w-full max-w-xl mb-5 h-1 bg-slate-800 rounded-full overflow-hidden">
-        <motion.div className="h-full bg-indigo-500 rounded-full"
-          animate={{ width:`${(idx/TOTAL_ITEMS)*100}%`}} transition={{ duration:.3 }}/>
+      <div className="w-full max-w-xl mb-5 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+        <motion.div className="h-full rounded-full"
+          animate={{ width:`${(idx/ITEMS_PER_PACK)*100}%`}} transition={{ duration:.3 }}
+          style={{ backgroundColor: selectedPack.color }} />
       </div>
 
       {/* Part plate label */}
       <p className="text-[11px] font-mono text-slate-500 mb-3 uppercase tracking-widest">
-        {PLATE_META[item.plate].label} · Part #{idx+1}
+        {PLATE_META[item.plate].label} · Part #{idx+1} of {ITEMS_PER_PACK}
       </p>
 
       {/* MAIN CARD */}

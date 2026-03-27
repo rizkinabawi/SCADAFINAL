@@ -4,9 +4,201 @@ import {
   Ruler, Target, ZoomIn, ZoomOut, Crosshair, Play, RotateCcw,
   Copy, CheckCircle2, AlertTriangle, X, Info, Settings2,
   Layers, Gauge, MousePointer, FlaskConical, ChevronRight,
-  ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Scan
+  ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Scan, Plus, Minus
 } from "lucide-react"
 import { useLocation } from "wouter"
+
+// ════════════════════════════════════
+// PART SHAPE TYPES + RENDERER
+// ════════════════════════════════════
+type PartKind = "bolt" | "nut" | "washer" | "plate" | "ring"
+
+function derivePartKind(partType: string): PartKind {
+  const pt = (partType ?? "").toLowerCase()
+  if (pt.includes("bolt") || pt.includes("screw") || pt.includes("core")) return "bolt"
+  if (pt.includes("nut") || pt.includes("hex")) return "nut"
+  if (pt.includes("washer")) return "washer"
+  if (pt.includes("ring")) return "ring"
+  return "plate"
+}
+
+function PartSVG3D({ kind, color, isFocused, selectedPoint }: {
+  kind: PartKind; color: string; isFocused: boolean; selectedPoint: { x: number; y: number } | null
+}) {
+  const hi = color + "ff"
+  const mid = color + "cc"
+  const lo = color + "77"
+  const shadow = "#00000055"
+
+  // Core Bolt shape
+  if (kind === "bolt") {
+    return (
+      <svg width={72} height={130} viewBox="0 0 72 130">
+        {/* Hex head */}
+        <polygon points="36,4 62,18 62,44 36,58 10,44 10,18"
+          fill={mid} stroke={hi} strokeWidth={1.5} />
+        <polygon points="36,10 56,22 56,40 36,52 16,40 16,22"
+          fill={hi} stroke="none" opacity={0.25} />
+        {/* Head highlight line */}
+        <line x1={16} y1={31} x2={56} y2={31} stroke={hi} strokeWidth={0.8} opacity={0.3} />
+        {/* Shank */}
+        <rect x={28} y={58} width={16} height={48} rx={3}
+          fill={mid} stroke={hi} strokeWidth={1} />
+        <rect x={30} y={58} width={5} height={48} rx={2}
+          fill={hi} opacity={0.25} />
+        {/* Thread lines */}
+        {[66,72,78,84,90,96,102].map(y => (
+          <line key={y} x1={28} y1={y} x2={44} y2={y}
+            stroke={lo} strokeWidth={2} strokeLinecap="round" />
+        ))}
+        {/* Tip */}
+        <polygon points="28,106 44,106 40,120 32,120"
+          fill={lo} stroke={hi} strokeWidth={0.8} />
+        {/* Shadow under head */}
+        <ellipse cx={36} cy={60} rx={12} ry={2} fill={shadow} />
+        {/* Measurement point */}
+        {selectedPoint && isFocused && (
+          <motion.circle cx={36} cy={80} r={5} fill="#facc15" opacity={0.9}
+            animate={{ scale: [1, 1.4, 1], opacity: [0.9, 0.5, 0.9] }}
+            transition={{ duration: 0.8, repeat: Infinity }} />
+        )}
+        {/* Focus shimmer */}
+        {isFocused && (
+          <motion.rect x={10} y={4} width={52} height={120} rx={4}
+            fill="white" opacity={0}
+            animate={{ opacity: [0, 0.07, 0] }}
+            transition={{ duration: 2, repeat: Infinity }} />
+        )}
+      </svg>
+    )
+  }
+
+  // Hex Nut
+  if (kind === "nut") {
+    return (
+      <svg width={90} height={90} viewBox="0 0 90 90">
+        <polygon points="45,5 77,22 77,57 45,74 13,57 13,22"
+          fill={mid} stroke={hi} strokeWidth={1.5} />
+        <polygon points="45,12 70,26 70,51 45,65 20,51 20,26"
+          fill={hi} stroke="none" opacity={0.18} />
+        <circle cx={45} cy={39} r={14} fill="#0f172a" stroke={lo} strokeWidth={2} />
+        {/* Facet shading */}
+        {Array.from({length:6}, (_,i) => {
+          const a1 = (i/6)*Math.PI*2 - Math.PI/6
+          const a2 = ((i+1)/6)*Math.PI*2 - Math.PI/6
+          const R = 32
+          return <line key={i}
+            x1={45+R*Math.cos(a1)} y1={39+R*Math.sin(a1)}
+            x2={45+R*Math.cos(a2)} y2={39+R*Math.sin(a2)}
+            stroke={i%2===0 ? hi : lo} strokeWidth={0.8} opacity={0.3} />
+        })}
+        {selectedPoint && isFocused && (
+          <motion.circle cx={45} cy={39} r={5} fill="#facc15" opacity={0.9}
+            animate={{ scale:[1,1.4,1] }} transition={{ duration:0.8, repeat:Infinity }} />
+        )}
+        {isFocused && (
+          <motion.ellipse cx={45} cy={30} rx={22} ry={8} fill="white"
+            animate={{ opacity:[0, 0.08, 0] }} transition={{ duration:2, repeat:Infinity }} />
+        )}
+      </svg>
+    )
+  }
+
+  // Washer
+  if (kind === "washer") {
+    return (
+      <svg width={90} height={30} viewBox="0 0 90 30">
+        {/* Outer ring top */}
+        <ellipse cx={45} cy={10} rx={38} ry={10} fill={mid} stroke={hi} strokeWidth={1.2} />
+        <ellipse cx={45} cy={10} rx={38} ry={10} fill={hi} opacity={0.15} />
+        {/* Outer side */}
+        <rect x={7} y={10} width={76} height={10} fill={lo} />
+        {/* Inner hole (top) */}
+        <ellipse cx={45} cy={10} rx={16} ry={4} fill="#0f172a" stroke={lo} strokeWidth={1} />
+        {/* Bottom ring */}
+        <ellipse cx={45} cy={20} rx={38} ry={10} fill={lo} stroke={lo} strokeWidth={0.8} />
+        <ellipse cx={45} cy={20} rx={16} ry={4} fill="#0f172a" />
+        {isFocused && (
+          <motion.ellipse cx={45} cy={10} rx={38} ry={10} fill="white"
+            animate={{ opacity:[0, 0.08, 0] }} transition={{ duration:2, repeat:Infinity }} />
+        )}
+        {selectedPoint && isFocused && (
+          <motion.circle cx={45} cy={10} r={4} fill="#facc15" opacity={0.9}
+            animate={{ scale:[1,1.4,1] }} transition={{ duration:0.8, repeat:Infinity }} />
+        )}
+      </svg>
+    )
+  }
+
+  // Ring (O-ring)
+  if (kind === "ring") {
+    return (
+      <svg width={90} height={90} viewBox="0 0 90 90">
+        <defs>
+          <radialGradient id="rg-ring" cx="35%" cy="30%">
+            <stop offset="0%" stopColor={hi} />
+            <stop offset="60%" stopColor={mid} />
+            <stop offset="100%" stopColor={lo} />
+          </radialGradient>
+        </defs>
+        {/* Ring body */}
+        <path d={`M 45 7 A 38 38 0 1 0 45.01 7 Z M 45 27 A 18 18 0 1 1 45.01 27 Z`}
+          fillRule="evenodd" fill="url(#rg-ring)" stroke={hi} strokeWidth={0.8} />
+        <circle cx={45} cy={45} r={18} fill="#0f172a" />
+        {/* Cross section lines */}
+        {Array.from({length:8}, (_,i) => {
+          const a = (i/8)*Math.PI*2
+          return <line key={i}
+            x1={45+18*Math.cos(a)} y1={45+18*Math.sin(a)}
+            x2={45+38*Math.cos(a)} y2={45+38*Math.sin(a)}
+            stroke={lo} strokeWidth={0.5} opacity={0.2} />
+        })}
+        {selectedPoint && isFocused && (
+          <motion.circle cx={45} cy={20} r={4} fill="#facc15" opacity={0.9}
+            animate={{ scale:[1,1.4,1] }} transition={{ duration:0.8, repeat:Infinity }} />
+        )}
+        {isFocused && (
+          <motion.path d={`M 45 7 A 38 38 0 1 0 45.01 7 Z M 45 27 A 18 18 0 1 1 45.01 27 Z`}
+            fillRule="evenodd" fill="white"
+            animate={{ opacity:[0, 0.07, 0] }} transition={{ duration:2, repeat:Infinity }} />
+        )}
+      </svg>
+    )
+  }
+
+  // Plate / bracket (default)
+  const pw = 110, ph = 70
+  const px = (120-pw)/2, py = (90-ph)/2
+  return (
+    <svg width={120} height={90} viewBox="0 0 120 90">
+      <defs>
+        <linearGradient id="plg-plate" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={hi} />
+          <stop offset="45%" stopColor={mid} />
+          <stop offset="100%" stopColor={lo} />
+        </linearGradient>
+      </defs>
+      {/* Surface grain */}
+      {Array.from({length:10}, (_,i) => (
+        <line key={i} x1={px} y1={py+i*(ph/10)} x2={px+pw} y2={py+i*(ph/10)}
+          stroke={hi} strokeWidth={0.4} opacity={0.08} />
+      ))}
+      <rect x={px} y={py} width={pw} height={ph} rx={8} fill="url(#plg-plate)" stroke={hi} strokeWidth={1} />
+      {/* Corner holes */}
+      {[[px+12,py+12],[px+pw-12,py+12],[px+12,py+ph-12],[px+pw-12,py+ph-12]].map(([hx,hy],i) => (
+        <circle key={i} cx={hx} cy={hy} r={6} fill="#0f172a" stroke={lo} strokeWidth={1} />
+      ))}
+      {selectedPoint && isFocused && (
+        <motion.circle cx={60} cy={45} r={5} fill="#facc15" opacity={0.9}
+          animate={{ scale:[1,1.4,1] }} transition={{ duration:0.8, repeat:Infinity }} />
+      )}
+      {isFocused && (
+        <motion.rect x={px} y={py} width={pw} height={ph} rx={8} fill="white"
+          animate={{ opacity:[0, 0.07, 0] }} transition={{ duration:2, repeat:Infinity }} />
+      )}
+    </svg>
+  )
+}
 
 // ════════════════════════════════════
 // TYPES
@@ -63,19 +255,29 @@ const MEASUREMENT_POINTS: MeasurementPoint[] = [
 ]
 
 // ════════════════════════════════════
-// BLUR PREVIEW COMPONENT
+// MEASUREMENT PREVIEW COMPONENT
+// (centered layout, posX/posY work, zoom)
 // ════════════════════════════════════
 function MeasurementPreview({
-  blurPx, plateColor, selectedPoint, platingType, posX, posY
+  blurPx, plateColor, selectedPoint, posX, posY, zoomLevel, partKind, distance, optimalDist
 }: {
   blurPx: number
   plateColor: string
   selectedPoint: MeasurementPoint | null
-  platingType: typeof PLATING_TYPES[0]
   posX: number
   posY: number
+  zoomLevel: number
+  partKind: PartKind
+  distance: number
+  optimalDist: number
 }) {
   const isFocused = blurPx < 1
+  // Convert posX/posY (10–90 range, center=50) to pixel offsets from center
+  const offX = (posX - 50) * 2.2   // ±88px
+  const offY = (posY - 50) * -1.5  // ±60px, inverted (higher posY = moves up)
+  // Beam length depends on distance: closer = shorter beam
+  const beamH = Math.max(18, Math.min(120, (distance / optimalDist) * 55))
+  const beamColor = isFocused ? "#22c55e" : blurPx < 4 ? "#f59e0b" : "#ef4444"
 
   return (
     <div className="relative w-full h-full flex items-center justify-center bg-slate-950 overflow-hidden rounded-xl">
@@ -83,84 +285,75 @@ function MeasurementPreview({
       <div className="absolute inset-0 opacity-10"
         style={{ backgroundImage: "linear-gradient(#334155 1px,transparent 1px),linear-gradient(90deg,#334155 1px,transparent 1px)", backgroundSize: "20px 20px" }} />
 
-      {/* Stage platform */}
-      <motion.div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-48 h-4 rounded-lg bg-slate-700 border border-slate-600"
-        style={{ transform: `translateX(calc(-50% + ${(posX - 50) * 0.6}px))` }} />
-
-      {/* The part being measured */}
-      <motion.div
-        className="absolute"
-        style={{ filter: `blur(${blurPx}px)`, bottom: "28px", left: `calc(50% + ${(posX - 50) * 0.6}px)`, transform: "translateX(-50%)" }}
-        animate={{ y: [0, -3, 0] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      >
-        {/* Part shape */}
-        <div className="relative w-28 h-20 rounded-lg shadow-2xl overflow-hidden"
-          style={{ backgroundColor: plateColor + "cc", border: `2px solid ${plateColor}` }}>
-          {/* Shimmer effect */}
-          {isFocused && (
-            <motion.div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-              animate={{ x: ["-100%", "200%"] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "linear" }} />
-          )}
-          {/* Measurement point indicator on part */}
-          {selectedPoint && isFocused && (
-            <motion.div
-              className="absolute w-4 h-4 rounded-full border-2 border-yellow-400 bg-yellow-400/30"
-              style={{ left: `${selectedPoint.x - 8}%`, top: `${selectedPoint.y - 10}%` }}
-              animate={{ scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }}
-              transition={{ duration: 1, repeat: Infinity }}
-            />
-          )}
-          {/* Metal texture */}
-          <div className="absolute inset-0 opacity-20"
-            style={{ backgroundImage: "repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(255,255,255,0.2) 4px,rgba(255,255,255,0.2) 5px)" }} />
-        </div>
-        {/* Reflection */}
-        <div className="w-28 h-4 rounded-b-lg opacity-30 mt-0.5"
-          style={{ background: `linear-gradient(to bottom, ${plateColor}50, transparent)` }} />
-      </motion.div>
-
-      {/* XRF Sensor head */}
-      <motion.div
-        className="absolute"
-        style={{ bottom: `${Math.max(48, 48 + (posY - 50) * 0.4)}px`, left: `calc(50% + ${(posX - 50) * 0.6}px)`, transform: "translateX(-50%)" }}
-      >
-        {/* Sensor beam */}
-        <motion.div
-          className="absolute left-1/2 -translate-x-1/2 w-0.5 rounded-full origin-top"
-          style={{
-            background: `linear-gradient(to bottom, ${isFocused ? "#22c55e" : "#ef4444"}, transparent)`,
-            height: `${Math.max(10, 120 - posY)}px`,
-            top: "100%",
-            opacity: isFocused ? 1 : 0.4,
-            boxShadow: isFocused ? `0 0 8px #22c55e` : `0 0 4px #ef4444`
-          }}
-          animate={{ opacity: [0.6, 1, 0.6] }}
-          transition={{ duration: 0.8, repeat: Infinity }}
-        />
-        {/* Sensor body */}
-        <div className={`relative w-14 h-8 rounded-lg border-2 flex items-center justify-center ${isFocused ? "border-green-400 bg-green-900/40" : "border-red-600 bg-red-950/40"}`}>
-          <Scan size={14} className={isFocused ? "text-green-400" : "text-red-400"} />
-          <motion.div
-            className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ${isFocused ? "bg-green-400" : "bg-red-500"}`}
-            animate={{ opacity: [1, 0.3, 1] }}
-            transition={{ duration: 0.5, repeat: Infinity }}
-          />
-        </div>
-        <p className={`text-[8px] font-bold text-center mt-0.5 font-mono ${isFocused ? "text-green-400" : "text-red-400"}`}>
-          {isFocused ? "FOCUSED" : "BLUR"}
-        </p>
-      </motion.div>
-
-      {/* Focus quality overlay */}
+      {/* Focus haze overlay */}
       {!isFocused && (
         <div className="absolute inset-0 pointer-events-none"
-          style={{ background: `radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,${Math.min(0.6, blurPx * 0.05)}) 100%)` }} />
+          style={{ background: `radial-gradient(ellipse at center, transparent 25%, rgba(0,0,0,${Math.min(0.65, blurPx * 0.055)}) 100%)` }} />
       )}
 
-      {/* Focus indicator top bar */}
-      <div className="absolute top-3 left-3 right-3 flex items-center gap-2">
+      {/* ── Zoomable layer ── */}
+      <motion.div
+        className="absolute inset-0 flex items-center justify-center"
+        animate={{ scale: zoomLevel }}
+        transition={{ type: "spring", stiffness: 260, damping: 22 }}
+      >
+        {/* Stage platform — slides with X offset */}
+        <motion.div
+          className="absolute w-56 h-3 rounded-xl bg-slate-700 border border-slate-600"
+          animate={{ x: offX }}
+          transition={{ type: "spring", stiffness: 180, damping: 22 }}
+          style={{ bottom: "calc(50% - 90px)" }}
+        />
+
+        {/* Part — moves with posX and posY */}
+        <motion.div
+          className="absolute flex items-center justify-center"
+          animate={{ x: offX, y: offY, filter: `blur(${blurPx}px)` }}
+          transition={{ type: "spring", stiffness: 180, damping: 22 }}
+        >
+          <PartSVG3D
+            kind={partKind}
+            color={plateColor}
+            isFocused={isFocused}
+            selectedPoint={selectedPoint}
+          />
+        </motion.div>
+
+        {/* XRF / sensor head — shifts only in X, sits above part */}
+        <motion.div
+          className="absolute flex flex-col items-center"
+          animate={{ x: offX, y: offY - beamH - 30 }}
+          transition={{ type: "spring", stiffness: 180, damping: 22 }}
+        >
+          {/* Sensor body */}
+          <div className={`relative w-14 h-8 rounded-lg border-2 flex items-center justify-center ${isFocused ? "border-green-400 bg-green-900/40" : blurPx < 4 ? "border-yellow-500 bg-yellow-900/30" : "border-red-600 bg-red-950/40"}`}>
+            <Scan size={14} className={isFocused ? "text-green-400" : blurPx < 4 ? "text-yellow-400" : "text-red-400"} />
+            <motion.div
+              className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ${isFocused ? "bg-green-400" : blurPx < 4 ? "bg-yellow-400" : "bg-red-500"}`}
+              animate={{ opacity: [1, 0.3, 1] }}
+              transition={{ duration: 0.5, repeat: Infinity }}
+            />
+          </div>
+          {/* Sensor beam going DOWN to part */}
+          <motion.div
+            className="w-0.5 rounded-full"
+            style={{
+              height: `${beamH}px`,
+              background: `linear-gradient(to bottom, ${beamColor}, transparent)`,
+              opacity: isFocused ? 1 : 0.5,
+              boxShadow: isFocused ? `0 0 8px ${beamColor}` : "none"
+            }}
+            animate={{ opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 0.9, repeat: Infinity }}
+          />
+          <p className={`text-[8px] font-bold text-center font-mono -mt-1 ${isFocused ? "text-green-400" : blurPx < 4 ? "text-yellow-400" : "text-red-400"}`}>
+            {isFocused ? "IN FOCUS" : `BLUR`}
+          </p>
+        </motion.div>
+      </motion.div>
+
+      {/* Focus indicator bar — fixed, outside zoom layer */}
+      <div className="absolute top-3 left-3 right-3 flex items-center gap-2 z-10">
         <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
           <motion.div
             className="h-full rounded-full"
@@ -171,6 +364,19 @@ function MeasurementPreview({
         <span className={`text-[9px] font-mono font-bold ${isFocused ? "text-green-400" : blurPx < 5 ? "text-yellow-400" : "text-red-400"}`}>
           {isFocused ? "FOKUS ✓" : `BLUR ${blurPx.toFixed(1)}px`}
         </span>
+      </div>
+
+      {/* Zoom badge */}
+      <div className="absolute bottom-2 right-3 z-10">
+        <span className="text-[9px] font-mono text-slate-600">{zoomLevel.toFixed(1)}×</span>
+      </div>
+
+      {/* Crosshair center marker */}
+      <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
+        <div className="relative">
+          <div className="w-6 h-px bg-violet-500/30" />
+          <div className="absolute top-0 left-3 w-px h-6 bg-violet-500/30 -translate-y-1/2" />
+        </div>
       </div>
     </div>
   )
@@ -196,13 +402,17 @@ export default function ThicknessMeasurement() {
 
   // Measurement controls
   const [distance, setDistance] = useState(50) // 0-100mm
-  const [posX, setPosX] = useState(50)         // 0-100% horizontal position
-  const [posY, setPosY] = useState(50)         // 0-100% vertical position
+  const [posX, setPosX] = useState(50)         // 10–90 horizontal (center=50)
+  const [posY, setPosY] = useState(50)         // 10–90 vertical   (center=50)
+  const [zoomLevel, setZoomLevel] = useState(1.0) // 0.7 | 1.0 | 1.5 | 2.0 | 3.0
   const [selectedPointId, setSelectedPointId] = useState<string | null>(null)
   const [measurementMode, setMeasurementMode] = useState<"xrf" | "beta" | "eddy">("xrf")
   const [gain, setGain] = useState(50)
   const [filterLevel, setFilterLevel] = useState(3)
   const [integrationTime, setIntegrationTime] = useState(5) // seconds
+
+  // Part shape derived from imported data
+  const partKind: PartKind = derivePartKind(platedData?.partType ?? platingId)
 
   // Measurement state
   const [measuring, setMeasuring] = useState(false)
@@ -374,7 +584,7 @@ export default function ThicknessMeasurement() {
     setStep("paste"); setPasteRaw(""); setPlatedData(null); setParseError("")
     setResults(null); setMeasureLog(["系統待機中 — System standby"]); setMeasuring(false)
     setMeasureProgress(0); setSelectedPointId(null); setDistance(50)
-    setPosX(50); setPosY(50)
+    setPosX(50); setPosY(50); setZoomLevel(1.0)
     if (timerRef.current) clearInterval(timerRef.current)
   }
 
@@ -537,20 +747,63 @@ export default function ThicknessMeasurement() {
               <p className="text-[9px] font-mono text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-1">
                 <MousePointer size={9} /> Posisi Spesimen
               </p>
-              {/* D-pad */}
-              <div className="grid grid-cols-3 gap-1 w-24 mx-auto mb-3">
-                <div /><button onClick={() => nudge("y", -1)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center"><ArrowUp size={12} /></button><div />
-                <button onClick={() => nudge("x", -1)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center"><ArrowLeft size={12} /></button>
-                <div className="p-2 rounded-lg bg-slate-700 flex items-center justify-center"><Crosshair size={12} className="text-violet-400" /></div>
-                <button onClick={() => nudge("x", 1)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center"><ArrowRight size={12} /></button>
-                <div /><button onClick={() => nudge("y", 1)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center"><ArrowDown size={12} /></button><div />
+              {/* D-pad — ArrowUp decreases Y (moves visually UP), ArrowDown increases Y */}
+              <div className="grid grid-cols-3 gap-1.5 w-28 mx-auto mb-3">
+                <div />
+                <button onClick={() => nudge("y", 1)}
+                  className="p-2.5 rounded-lg bg-slate-800 hover:bg-violet-700 active:bg-violet-600 flex items-center justify-center transition-colors">
+                  <ArrowUp size={13} className="text-slate-200" />
+                </button>
+                <div />
+                <button onClick={() => nudge("x", -1)}
+                  className="p-2.5 rounded-lg bg-slate-800 hover:bg-violet-700 active:bg-violet-600 flex items-center justify-center transition-colors">
+                  <ArrowLeft size={13} className="text-slate-200" />
+                </button>
+                <button onClick={() => { setPosX(50); setPosY(50) }}
+                  className="p-2.5 rounded-lg bg-slate-700 flex items-center justify-center">
+                  <Crosshair size={12} className="text-violet-400" />
+                </button>
+                <button onClick={() => nudge("x", 1)}
+                  className="p-2.5 rounded-lg bg-slate-800 hover:bg-violet-700 active:bg-violet-600 flex items-center justify-center transition-colors">
+                  <ArrowRight size={13} className="text-slate-200" />
+                </button>
+                <div />
+                <button onClick={() => nudge("y", -1)}
+                  className="p-2.5 rounded-lg bg-slate-800 hover:bg-violet-700 active:bg-violet-600 flex items-center justify-center transition-colors">
+                  <ArrowDown size={13} className="text-slate-200" />
+                </button>
+                <div />
               </div>
               <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-                <span>X: {posX.toFixed(0)}</span><span>Y: {posY.toFixed(0)}</span>
+                <span>X: {posX.toFixed(0)}</span>
+                <span className="text-violet-400 text-[8px]">↑↓←→ aktif</span>
+                <span>Y: {posY.toFixed(0)}</span>
               </div>
-              <button onClick={() => { setPosX(50); setPosY(50) }} className="w-full mt-2 py-1 rounded-lg bg-slate-800 text-slate-400 text-[10px] hover:bg-slate-700">
-                Reset Posisi
-              </button>
+            </div>
+
+            {/* Zoom Control */}
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+              <p className="text-[9px] font-mono text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                <ZoomIn size={9} /> Zoom Kamera
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button onClick={() => setZoomLevel(z => Math.max(0.7, parseFloat((z - 0.25).toFixed(2))))}
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                  <Minus size={11} className="text-slate-300" />
+                </button>
+                <div className="flex-1 flex gap-1">
+                  {[0.7, 1.0, 1.5, 2.0, 3.0].map(z => (
+                    <button key={z} onClick={() => setZoomLevel(z)}
+                      className={`flex-1 py-1 rounded text-[8px] font-mono font-bold transition-all ${zoomLevel === z ? "bg-violet-600 text-white" : "bg-slate-800 text-slate-500 hover:bg-slate-700"}`}>
+                      {z === 0.7 ? "0.7" : z === 1 ? "1×" : `${z}×`}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setZoomLevel(z => Math.min(3.0, parseFloat((z + 0.25).toFixed(2))))}
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                  <Plus size={11} className="text-slate-300" />
+                </button>
+              </div>
             </div>
 
             {/* Distance / Focus Control */}
@@ -657,15 +910,18 @@ export default function ThicknessMeasurement() {
           {/* CENTER: Measurement Chamber */}
           <div className="flex-1 flex flex-col p-3 gap-3 min-w-0">
             {/* Preview window */}
-            <div className="flex-1 rounded-2xl border-2 overflow-hidden min-h-0"
+            <div className="flex-1 rounded-2xl border-2 overflow-hidden min-h-0 relative"
               style={{ borderColor: isFocused ? "#22c55e" : "#475569", boxShadow: isFocused ? "0 0 24px 4px #22c55e30" : "none" }}>
               <MeasurementPreview
                 blurPx={blurPx}
                 plateColor={platedData?.plateColor ?? selectedPlating.color}
                 selectedPoint={selectedPoint}
-                platingType={selectedPlating}
                 posX={posX}
                 posY={posY}
+                zoomLevel={zoomLevel}
+                partKind={partKind}
+                distance={distance}
+                optimalDist={optimalDist}
               />
             </div>
 
