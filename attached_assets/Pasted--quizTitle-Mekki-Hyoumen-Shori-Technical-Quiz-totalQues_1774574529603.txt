@@ -1,0 +1,906 @@
+{
+  "quizTitle": "Mekki & Hyoumen Shori Technical Quiz",
+  "totalQuestions": 100,
+  "questions": [
+    {
+      "questionNumber": 11,
+      "question": "陽極（アノード）酸化処理において、皮膜は金属の表面に積み重なるように形成される。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "アルマイト皮膜は素材内部に浸透しながら表面にも成長する性質があります。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "実際には地金（素材）を消費しながら成長するため、寸法変化に注意が必要です。" }
+      ],
+      "hint": "皮膜がどこから作られるかを考えましょう。"
+    },
+    {
+      "questionNumber": 12,
+      "question": "電解研磨は、製品を陽極にして電気を流し、表面の微細な凸部を優先的に溶解させて平滑にする手法である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "凸部が優先的に溶けることで、物理的な研磨よりも均一な光沢面が得られます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これはバリ取りや光沢出しに非常に有効な化学的・電気的処理です。" }
+      ],
+      "hint": "めっきとは逆に、金属を溶かす工程です。"
+    },
+    {
+      "questionNumber": 13,
+      "question": "ストライクめっきは、密着性を高めるために短時間で薄いめっき膜を形成させる前処理である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "難めっき素材や多層めっきの最初に、非常に強い密着力を得るために行われます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "膜厚を稼ぐためではなく、あくまで「土台作り」としての工程です。" }
+      ],
+      "hint": "名前の通り、最初の一撃のような工程です。"
+    },
+    {
+      "questionNumber": 14,
+      "question": "プラスチックへのめっきでは、導電性を付与するためにエッチングや触媒付与（キャタライジング）が必要である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "非導電体であるプラスチックに電気を通すための化学的な下準備が必須です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これが不十分だと、めっきが全く付かないか、すぐに剥がれてしまいます。" }
+      ],
+      "hint": "樹脂はそのままでは電気が流れないことを考慮してください。"
+    },
+    {
+      "questionNumber": 15,
+      "question": "均一電着性（スローイングパワー）とは、複雑な形状の凹部にも均一にめっきがつく能力のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "これが高い液ほど、製品の影の部分や穴の中までしっかりめっきが付きます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "形状に関わらず同じ厚さにする能力を指す重要な専門用語です。" }
+      ],
+      "hint": "「電気が回り込む力」と言い換えられます。"
+    },
+    {
+      "questionNumber": 16,
+      "question": "亜鉛めっき後のベーキング処理は、水素脆性を防止し、部品の破損を防ぐために行われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "めっき中に発生した水素を熱で追い出し、鋼材が脆くなるのを防ぎます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "高張力鋼など、強度が必要な部品には欠かせない熱処理工程です。" }
+      ],
+      "hint": "金属の中に閉じ込められた「水素」をどうするかです。"
+    },
+    {
+      "questionNumber": 17,
+      "question": "シアン化銅めっき液は、強い毒性を持つため、酸性溶液と混ぜると猛毒のガスが発生する危険がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "シアンと酸が反応するとシアン化水素ガスが発生し、人命に関わります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "安全管理上、酸性液との接触は絶対に避けなければなりません。" }
+      ],
+      "hint": "薬品の取り扱いと化学反応のリスクについてです。"
+    },
+    {
+      "questionNumber": 18,
+      "question": "めっきの「焼け」とは、電流密度が低すぎてめっき膜が析出しない現象を指す。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "焼けは電流が強すぎる場合に起こる粗雑な析出状態を指します。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "「焼け」は高電流密度領域で、金属の補給が追いつかずに発生する不良です。" }
+      ],
+      "hint": "電流が「過剰」なときと「不足」なとき、どちらで焦げるかを考えましょう。"
+    },
+    {
+      "questionNumber": 19,
+      "question": "ニッケルめっきは、下地めっきとして金めっきやクロムめっきの密着性や光沢を助ける役割がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "耐食性向上と表面を滑らかにする効果があり、多層めっきの中核を担います。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ニッケルは装飾から工業用まで幅広く使われる万能な中間層です。" }
+      ],
+      "hint": "二層、三層めっきの構造を思い出してください。"
+    },
+    {
+      "questionNumber": 20,
+      "question": "ろ過機の役割は、めっき液中の不溶性不純物を取り除き、めっきの「ザラ」や「ピット」を防ぐことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "浮遊物を除去し続けることで、製品表面に異物が付着するのを防ぎます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "液の透明度と清浄度を保つことが安定生産の鍵となります。" }
+      ],
+      "hint": "液を綺麗に保つための装置についてです。"
+    },
+    {
+      "questionNumber": 21,
+      "question": "ハルセル試験は、めっき液の光沢範囲や不純物の影響を簡易的に調べるための試験である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "斜めになった陰極板を使い、一度の試験で広範囲の電流密度条件を確認できます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "めっき現場での液管理において最も普及している試験方法の一つです。" }
+      ],
+      "hint": "試験用の水槽の形を思い出してください。"
+    },
+    {
+      "questionNumber": 22,
+      "question": "無電解ニッケルめっきは、電気めっきに比べて複雑な形状でも膜厚が非常に均一になる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "電気の分布に関係なく、液が触れている部分に均等に析出するためです。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "寸法精度が厳しい部品には無電解めっきが選ばれます。" }
+      ],
+      "hint": "電気が流れる経路の制約がないメリットです。"
+    },
+    {
+      "questionNumber": 23,
+      "question": "金めっきは、その優れた電気伝導性と化学的安定性から、電子接点部品に広く利用されている。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "酸化しにくいため、長期間にわたって低い接触抵抗を維持できます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "コストは高いですが、電子部品には代えがたい特性を持っています。" }
+      ],
+      "hint": "金の物理的・化学的な長所についてです。"
+    },
+    {
+      "questionNumber": 24,
+      "question": "廃水処理において、中和処理とは酸性やアルカリ性の廃水を中性付近に調整し、重金属を沈殿させる工程である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "pHを調整することで、溶けている金属を水酸化物として固形化し分離します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "環境保護のため、めっき工場において最も重要な付帯設備です。" }
+      ],
+      "hint": "毒性を消して安全に水を流すための基本工程です。"
+    },
+    {
+      "questionNumber": 25,
+      "question": "めっき液の攪拌（かくはん）を強くしすぎると、逆にめっきの焼けが発生しやすくなる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "攪拌は金属イオンの供給を助けるため、通常は「焼け」を抑制する方向に働きます。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "適切な攪拌は、高電流密度での焼付きを防ぎ、膜厚の均一化を助けます。" }
+      ],
+      "hint": "液を混ぜることで新鮮な金属イオンがどう動くか考えましょう。"
+    },
+    {
+      "questionNumber": 26,
+      "question": "酸洗い（アシッドディップ）の目的は、金属表面の薄い酸化膜（錆）を取り除き、活性化させることである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "脱脂の後に行い、めっきの密着を阻害する目に見えない酸化物を取り除きます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これが不十分だと、めっき後にフクレや剥離が発生する原因になります。" }
+      ],
+      "hint": "金属を「ピカピカ」ではなく「フレッシュ」な状態にする工程です。"
+    },
+    {
+      "questionNumber": 27,
+      "question": "クロムめっき液の主成分である無水クロム酸は、強い酸化作用を持つ。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "非常に強力な酸化剤であり、皮膚に触れると化学火傷を起こすため危険です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "その性質を利用してエッチング等に使われることもありますが、管理には厳重な注意が必要です。" }
+      ],
+      "hint": "クロム酸の化学的な危険性についてです。"
+    },
+    {
+      "questionNumber": 28,
+      "question": "めっき皮膜の硬度測定には、主にビッカース硬さ試験（HV）が用いられる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "微小なダイヤモンドの圧子を押し当てることで、薄い膜の硬さを正確に測れます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "硬質クロムめっきなどの品質管理で標準的に使われる手法です。" }
+      ],
+      "hint": "薄い膜の硬さを測るのに適した試験機を考えましょう。"
+    },
+    {
+      "questionNumber": 29,
+      "question": "超音波洗浄は、液中のキャビテーション現象を利用して、手作業では届かない細部の汚れを落とす。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "微細な気泡の崩壊エネルギーにより、穴の中や複雑な形状の汚れを剥ぎ取ります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "前処理の効率を劇的に向上させる技術です。" }
+      ],
+      "hint": "振動が水中で作る「泡」の力です。"
+    },
+    {
+      "questionNumber": 30,
+      "question": "めっきにおける「ピット」とは、めっき膜の表面にできる微細な凸状の突起のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "ピットは水素気泡などが付着してできる「針穴状の凹み」を指します。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "「ピット」は凹み（穴）を意味し、突起は「ザラ」や「粒（ブツ）」と呼ばれます。" }
+      ],
+      "hint": "英語の「pit」が何を意味するか想像してみてください。"
+    },
+    {
+      "questionNumber": 31,
+      "question": "光沢剤（ブライトナー）は、めっきの結晶を微細化させることで表面を平滑にし、光沢を出す。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "添加剤が特定の場所に吸着し、結晶の成長をコントロールすることで光を反射する面を作ります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "多くのめっき液には、外観を美しくするために不可欠な成分です。" }
+      ],
+      "hint": "どうして表面がキラキラ光るようになるのかの原理です。"
+    },
+    {
+      "questionNumber": 32,
+      "question": "マスキングとは、めっきを付けたくない部分を絶縁テープや塗料で覆う作業のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "必要な部分だけにめっきを施すために、電気や液を遮断する手法です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ねじ部や嵌合部など、寸法を変えたくない箇所に施されます。" }
+      ],
+      "hint": "「マスク（覆う）」という言葉の意味を考えましょう。"
+    },
+    {
+      "questionNumber": 33,
+      "question": "電解脱脂では、陰極（カソード）電解を行うと製品から水素ガスが発生し、汚れを物理的に剥がし落とす。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "発生したガスのスクラブ効果により、頑固な油分を効率よく除去できます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ただし、素材によっては水素脆性のリスクがあるため、陽極電解と使い分けます。" }
+      ],
+      "hint": "水が電気分解されて出る「泡」の役割です。"
+    },
+    {
+      "questionNumber": 34,
+      "question": "めっき厚さの測定において、電解式膜厚計は非破壊で測定できるのが最大のメリットである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "電解式はめっきを溶かして測る「破壊式」の測定方法です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "非破壊測定が必要な場合は、蛍光X線式や電磁式などが使われます。" }
+      ],
+      "hint": "「電解して溶かす」プロセスが含まれるかどうかです。"
+    },
+    {
+      "questionNumber": 35,
+      "question": "スズ（錫）めっきは、はんだ付け性が良いため、電子部品の端子などに多用される。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "毒性が低く、柔らかい性質を持ち、はんだとの馴染みが非常に良い金属です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ただし、ウィスカ（ヒゲ状結晶）の発生による短絡には注意が必要です。" }
+      ],
+      "hint": "はんだとの相性についてです。"
+    },
+    {
+      "questionNumber": 36,
+      "question": "亜鉛めっきの目的は、鉄を腐食から守るための「犠牲防食」効果を利用することである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "鉄より先に亜鉛が腐食することで、鉄本体の腐食を遅らせる強力な保護作用です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "安価で防錆効果が高いため、建築資材や自動車部品に欠かせません。" }
+      ],
+      "hint": "どちらの金属 yang 先に錆びて身代わりになるかです。"
+    },
+    {
+      "questionNumber": 37,
+      "question": "銀めっきは、金属の中で最高の電気伝導率と熱伝導率を持つが、硫化によって黒ずみやすい欠点がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "空気中の硫黄成分と反応して硫化銀を作り、外観が黒く変化します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "変色防止処理を施すことで、その欠点を補うことが一般的です。" }
+      ],
+      "hint": "銀製品が時間が経つとどうなるか思い出してください。"
+    },
+    {
+      "questionNumber": 38,
+      "question": "不溶性陽極を使用する場合、めっき液中の金属イオンはアノードの溶解によって自動的に補給される。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "不溶性陽極は溶けないため、金属成分は塩や濃縮液で直接補給する必要があります。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "溶解性陽極は溶けますが、不溶性陽極は液のバランス管理を別で行う必要があります。" }
+      ],
+      "hint": "「不溶性（溶けない）」という言葉に注目してください。"
+    },
+    {
+      "questionNumber": 39,
+      "question": "めっき液の比重が低すぎる場合、主成分である金属塩の濃度が不足している可能性がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "濃度が濃いほど比重は重くなり、薄いほど軽くなるのが一般的です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "日常的な簡易点検として比重計は広く使われています。" }
+      ],
+      "hint": "液の「濃さ」と「重さ」の関係です。"
+    },
+    {
+      "questionNumber": 40,
+      "question": "陽極（アノード）に袋（アノードバッグ）を被せるのは、アノードスライムが製品に付着するのを防ぐためである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "溶解時に出るカス（スライム）が液中に散らばると、めっきの「ザラ」の原因になります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "フィルターのような役割を果たし、液の清浄度を保ちます。" }
+      ],
+      "hint": "陽極が溶けるときに何が発生するかを考えましょう。"
+    },
+    {
+      "questionNumber": 41,
+      "question": "フクレ（密着不良）の原因として、素材表面に前工程の脱脂剤が残っていることが挙げられる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "水洗が不十分で脱脂剤が残ると、めっきが素材に直接触れず剥がれてしまいます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "水洗の徹底は、めっきの信頼性を決める基礎です。" }
+      ],
+      "hint": "製品の表面に何かが挟まった状態を想像してください。"
+    },
+    {
+      "questionNumber": 42,
+      "question": "クロムめっき液は、通常、硫酸を極少量添加することでめっき反応を進行させる触媒として機能させる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "無水クロム酸だけではめっきが付かず、硫酸根などの助剤が不可欠です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "このバランスが崩れると、めっきが全く付かなくなることもあります。" }
+      ],
+      "hint": "主成分以外の「隠し味」のような役割です。"
+    },
+    {
+      "questionNumber": 43,
+      "question": "リードフレームへのめっきなど、高速でめっきを行う装置では、非常に高い電流密度を使用する。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "短時間で必要な厚みをつけるため、液の流速を上げつつ高い電流を流します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これを「フープめっき」や「高速めっき」と呼び、生産効率を重視した方式です。" }
+      ],
+      "hint": "スピードを上げるために電気をどうするかです。"
+    },
+    {
+      "questionNumber": 44,
+      "question": "めっき浴の温度が低すぎると、金属イオンの拡散が遅くなり、めっきの焼けが発生しやすくなる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "温度が低いと反応速度が落ち、許容できる最大電流密度が下がってしまいます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "冬場などはヒーターで適切に温度管理することが重要です。" }
+      ],
+      "hint": "温度がイオンの動きにどう影響するかです。"
+    },
+    {
+      "questionNumber": 45,
+      "question": "ブラスト処理は、砂や金属の粒を吹き付けて、物理的に表面の錆やスケールを除去する前処理である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "化学的な処理（酸洗い）が難しい場合や、表面を荒らして密着を強めたい場合に有効です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "「梨地仕上げ」などの意匠性を持たせるためにも使われます。" }
+      ],
+      "hint": "「吹き付ける」物理的な掃除方法です。"
+    },
+    {
+      "questionNumber": 46,
+      "question": "ロジウムめっきは、非常に硬く耐食性に優れ、宝飾品の変色防止や反射率向上のために使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "白金族の金属で、白く輝く美しい外観を長期間保つことができます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "非常に高価ですが、高級時計やジュエリーに欠かせない高級めっきです。" }
+      ],
+      "hint": "白金（プラチナ）の仲間であるロジウムの特性です。"
+    },
+    {
+      "questionNumber": 47,
+      "question": "めっき液の組成分析において、キレート滴定法は金属イオン濃度の測定によく使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "EDTAなどの試薬を用いて、溶液中のニッケルや銅などの量を正確に測ることができます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "滴定は現場のラボで行われる最も基本的な分析手法です。" }
+      ],
+      "hint": "ビュレットを使って色の変化を見る分析法を思い出しましょう。"
+    },
+    {
+      "questionNumber": 48,
+      "question": "電流効率とは、流した全電気量のうち、実際にめっきの析出に使われた割合のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "残りの電気は水の電気分解（ガス発生）などに消費されてしまいます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "100%に近い液もあれば、クロムめっきのように20%以下の低い液もあります。" }
+      ],
+      "hint": "電気の「無駄」がないかどうかを示す指標です。"
+    },
+    {
+      "questionNumber": 49,
+      "question": "アルミニウムへのめっきでは、酸化皮膜を置換反応でジンケート皮膜に変える処理が必要である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "アルミはすぐに強力な酸化膜を作るため、そのままではめっきが付かず、ジンケート処理が必須です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "「ジンケート（亜鉛置換）」はアルミめっきの最重要工程の一つです。" }
+      ],
+      "hint": "アルミ特有の難しい点と、その対策についてです。"
+    },
+    {
+      "questionNumber": 50,
+      "question": "めっき液のライフ（寿命）を延ばすためには、不純物の蓄積を最小限に抑える必要がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "他金属の混入や添加剤の分解生成物が溜まると、液を更新しなければならなくなります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "適切なろ過や炭素処理（不純物吸着）が液の長寿命化につながります。" }
+      ],
+      "hint": "液 yang 「腐る（使えなくなる）」原因を考えましょう。"
+    },
+    {
+      "questionNumber": 51,
+      "question": "光沢ニッケルめっきは、通常、一種類の添加剤だけで光沢を出すことができる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "通常は一光（ブライトナー）と二光（レベラー）など、複数の役割を持つ添加剤を組み合わせて使用します。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "光沢を出す剤と、表面を平坦にする剤（レベリング剤）を混ぜて使うのが一般的です。" }
+      ],
+      "hint": "複数の添加剤のチームワークについてです。"
+    },
+    {
+      "questionNumber": 52,
+      "question": "ラック（引っ掛け）めっきにおいて、接点の位置はめっきの外観に影響しない。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "接点部分は電流が集中したり、めっきが付かなかったりするため、跡が残ります。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "目立たない場所に接点を持ってくる「治具設計」が非常に重要です。" }
+      ],
+      "hint": "電気の通り道になる「針金」の跡を想像してください。"
+    },
+    {
+      "questionNumber": 53,
+      "question": "銅めっきは、ニッケルめっきの下地として使われることが多く、素材の微小な凹凸を埋める効果（平滑化）がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "特にシアン化銅やピロリン酸銅は、下地としての被覆力や平滑化能力に優れています。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ニッケル単体よりも、銅を挟むことでより鏡面に近づけることができます。" }
+      ],
+      "hint": "「下地」としての銅の役割です。"
+    },
+    {
+      "questionNumber": 54,
+      "question": "めっき液の濃度が濃くなりすぎると、持ち出し量が増えてコストアップや廃水処理の負担増につながる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "粘度が上がり、製品に付着して槽の外へ出る「ドラッグアウト」が増えるためです。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "濃度が高ければ良いというわけではなく、適正な管理範囲を守ることが大切です。" }
+      ],
+      "hint": "液が「ネバネバ」になるとどうなるかを考えましょう。"
+    },
+    {
+      "questionNumber": 55,
+      "question": "溶融亜鉛めっき（ドブめっき）は、電気を使わず、溶けた亜鉛の中に製品を浸して皮膜を作る手法である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "電気めっきよりもはるかに厚い皮膜が付き、土木・建築分野で強力な防食に使われます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "「ドブ（溝）」のような槽に漬け込む様子からそう呼ばれます。" }
+      ],
+      "hint": "「溶融（溶けている）」という言葉がポイントです。"
+    },
+    {
+      "questionNumber": 56,
+      "question": "カニゼンめっきは、世界で初めて実用化された無電解ニッケルめっきの商標名である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "Catalytic Nickel Generationの略で、日本では無電解ニッケルの代名詞のように使われます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "特定のメーカーの登録商標ですが、技術的な一般名称として定着しています。" }
+      ],
+      "hint": "無電解ニッケルの歴史的な呼び名です。"
+    },
+    {
+      "questionNumber": 57,
+      "question": "めっき液中の不純物イオンを取り除くために、低い電流密度でダミー板を電解することを「空電解（ダミー電解）」という。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "銅や鉛などの不純物を優先的に析出させて除去する、液のメンテナンス手法です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ろ過機では取れない「溶けている不純物」に有効な対策です。" }
+      ],
+      "hint": "「捨て板」に悪いものを吸い取らせるイメージです。"
+    },
+    {
+      "questionNumber": 58,
+      "question": "クロメート皮膜の主な成分は、六価クロムまたは三価クロムの化合物である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "これが亜鉛めっきの表面を覆い、腐食を強力に抑制します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "最近は環境規制（RoHS指令など）により、三価クロムが主流になっています。" }
+      ],
+      "hint": "めっき表面の「色（黄色や青白）」の正体です。"
+    },
+    {
+      "questionNumber": 59,
+      "question": "めっき製品の乾燥工程が不十分だと、経時変化でシミや錆が発生する原因になる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "水分が残っていると金属が反応しやすく、特に隙間がある部品は要注意です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "最後まできっちり乾かすことが品質保証の基本です。" }
+      ],
+      "hint": "水が残ったまま放置されるリスクです。"
+    },
+    {
+      "questionNumber": 60,
+      "question": "ニッケルめっき液（ワット浴）の主成分は、硫酸ニッケル、塩化ニッケル、およびホウ酸である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "世界中で使われている最も標準的なニッケルめっき液の配合です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ホウ酸はpHを安定させる緩衝剤として非常に重要な役割を果たします。" }
+      ],
+      "hint": "ニッケルめっきの「基本の三成分」です。"
+    },
+    {
+      "questionNumber": 61,
+      "question": "めっきの「析出速度」とは、単位時間あたりに付くめっきの厚みのことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "ミクロン（μm）/分などで表され、生産タクトの計算に用いられます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これが速いほど、短い時間で厚いめっきが完成します。" }
+      ],
+      "hint": "どれくらいの速さで膜が厚くなるか、ということです。"
+    },
+    {
+      "questionNumber": 62,
+      "question": "SUS（ステンレス）は表面に強固な不動態皮膜を持っているため、めっきの密着を良くするのが非常に難しい。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "そのため、強酸性のウッドニッケルストライクめっきなどで皮膜を壊しながら付ける必要があります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ステンレスにそのままめっきすると、爪で剥がれるほど密着が悪くなります。" }
+      ],
+      "hint": "ステンレスが「錆びにくい」理由が、めっきには邪魔になります。"
+    },
+    {
+      "questionNumber": 63,
+      "question": "めっきにおける「被覆力」とは、低電流密度部分（奥まった所）までめっきが付く能力のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "均一電着性（スローイングパワー）と似ていますが、付くか付かないかの極限の能力を指します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "シアン化銅めっきなどは、この被覆力が非常に高いことで知られています。" }
+      ],
+      "hint": "「奥まった場所までカバーできるか」という力です。"
+    },
+    {
+      "questionNumber": 64,
+      "question": "電解研磨後の表面は、物理的研磨（バフ研磨など）よりも耐食性が劣る傾向がある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "電解研磨は表面の汚れを除去し、綺麗な酸化皮膜を作るため、耐食性はむしろ向上します。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "表面が清浄化され、不動態化が促進されるため、錆びにくくなります。" }
+      ],
+      "hint": "表面の「綺麗さ」と「錆びやすさ」の関係を考えましょう。"
+    },
+    {
+      "questionNumber": 65,
+      "question": "整流器（せいりゅうき）は、交流電流をめっきに必要な直流電流に変換する装置である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "家庭や工場に届く交流（AC）を、電気めっきに必要な安定した直流（DC）に変えます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "めっきの電圧や電流をコントロールする心臓部です。" }
+      ],
+      "hint": "電気の質をどう変える装置か思い出してください。"
+    },
+    {
+      "questionNumber": 66,
+      "question": "硬質クロムめっきの膜厚は、通常、装飾クロムめっき（0.25μm程度）よりもはるかに厚い（数10μm以上）。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "耐摩耗性を出すために分厚く付け、後で研磨して寸法を出すこともあります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "見た目重視の装飾と、性能重視の工業用では厚みが桁違いです。" }
+      ],
+      "hint": "目的による「厚み」の差についてです。"
+    },
+    {
+      "questionNumber": 67,
+      "question": "廃水処理における「凝集（ぎょうしゅう）剤」は、微細な沈殿物をくっつけて大きくし、沈みやすくするために使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "高分子凝集剤などを加えることで、フロック（塊）を作り、水の分離を助けます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "濁った水を透明にするための重要な工程です。" }
+      ],
+      "hint": "バラバラの汚れをどうやってまとめるかです。"
+    },
+    {
+      "questionNumber": 68,
+      "question": "めっき液のpHを測る際、リトマス試験紙はpHメーターよりも高い精度で測定できる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "リトマス紙は液性（酸性・アルカリ性）を簡易的に見るもので、数値的な精度は低いです。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "正確な管理には、キャリブレーション（校正）されたpHメーターが必要です。" }
+      ],
+      "hint": "「試験紙」と「電子機器」どちらが正確か考えましょう。"
+    },
+    {
+      "questionNumber": 69,
+      "question": "プラスチック（ABS樹脂）のエッチングには、通常、高濃度のクロム酸と硫酸の混合液が使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "ABS樹脂の中のブタジエン成分を溶かして、表面にミクロの穴を作るために必要です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "この「穴」が、めっきが食いつく「アンカー効果」を生みます。" }
+      ],
+      "hint": "プラスチックの表面を荒らすための強い薬品についてです。"
+    },
+    {
+      "questionNumber": 70,
+      "question": "光沢剤の入れすぎは、めっき皮膜の応力を高め、クラック（ひび割れ）や剥離の原因になることがある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "多すぎると皮膜が脆くなり、内部にストレスが溜まって変形したり割れたりします。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "何事も適量が重要であり、添加剤の過剰投入は禁物です。" }
+      ],
+      "hint": "「過ぎたるは猶及ばざるが如し」の現象です。"
+    },
+    {
+      "questionNumber": 71,
+      "question": "電解脱脂において、製品を陽極（アノード）にすると、酸素ガスが発生して汚れを落とす。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "陰極よりガス量は少ないですが、金属の溶出を防ぎつつ洗浄でき、水素脆性の心配もありません。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "通常、最終洗浄として陽極電解が行われることが多いです。" }
+      ],
+      "hint": "陰極では水素、陽極では何が出るかを考えましょう。"
+    },
+    {
+      "questionNumber": 72,
+      "question": "水質汚濁防止法により、工場から排出される水には、シアンや鉛、六価クロムなどの厳しい排出基準が設けられている。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "有害物質が自然界に流出しないよう、めっき工場には法的な義務があります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "これを守らないと営業停止などの厳しい処分を受ける可能性があります。" }
+      ],
+      "hint": "環境を守るための法律についてです。"
+    },
+    {
+      "questionNumber": 73,
+      "question": "めっき槽の中に「攪拌（エア攪拌など）」がない方が、不純物が舞い上がらず、めっきの品質が良くなる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "攪拌がないとイオン供給が滞り、焼けやムラの原因になるため、通常は必要です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "適切な攪拌は液の均一性を保つために不可欠な要素です。" }
+      ],
+      "hint": "液を静止させておくことのデメリットを考えてください。"
+    },
+    {
+      "questionNumber": 74,
+      "question": "「梨地（なしじ）」仕上げとは、わざと表面を荒らして、ツヤ消しのしっとりした質感にする処理である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "エッチングやサンドブラストを用いて、高級感のある反射を抑えた面に仕上げます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "カメラの外装や高級文房具などに多用される意匠仕上げです。" }
+      ],
+      "hint": "果物の「梨」の皮のような質感をイメージしてください。"
+    },
+    {
+      "questionNumber": 75,
+      "question": "めっき液の「ブロッキング」とは、製品同士がくっついてしまい、重なった部分にめっきが付かない不良である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "特にバレルめっきなどの小さな平たい部品同士で起こりやすいトラブルです。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "重なりを防ぐためにバレルの回転速度や投入量を工夫する必要があります。" }
+      ],
+      "hint": "部品同士が密着してしまう現象です。"
+    },
+    {
+      "questionNumber": 76,
+      "question": "金めっき浴において、シアン化金カリウムは金の供給源（金塩）として使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "多くの工業用金めっき液の主成分であり、非常に高価な薬品です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "管理を誤ると金が析出しなくなったり、品質が低下したりします。" }
+      ],
+      "hint": "金めっき液の中に何が溶けているか、ということです。"
+    },
+    {
+      "questionNumber": 77,
+      "question": "めっき皮膜の「密着性」試験として、テープを貼り付けて剥がす「テープテスト」が行われることがある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "碁盤目状に傷をつけてからテープを剥がし、剥離がないかを確認する簡易試験法です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "塗装の評価でもよく使われる、剥がれにくさを見る基本的な方法です。" }
+      ],
+      "hint": "粘着テープを使った剥離テストについてです。"
+    },
+    {
+      "questionNumber": 78,
+      "question": "亜鉛めっき後の「黒色クロメート」は、白色クロメートよりも耐食性が高いのが一般的である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "皮膜が厚く、腐食を抑える能力が強いため、過酷な環境で使われます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "色による耐食性の違い（白＜光沢＜緑＜黒）は重要な知識です。" }
+      ],
+      "hint": "色と皮膜の厚さ・保護能力の関係です。"
+    },
+    {
+      "questionNumber": 79,
+      "question": "めっき槽の材質として、強酸性の液を使う場合は一般的にステンレス（SUS304）が最適である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "ステンレスでも強酸には耐えられないため、樹脂（PVCやPP）やゴムライニングが使われます。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "酸による腐食を防ぐため、薬品の種類に合わせた樹脂製の槽が選ばれます。" }
+      ],
+      "hint": "酸に強い材料が何かを考えましょう。"
+    },
+    {
+      "questionNumber": 80,
+      "question": "リード線の表面にある絶縁被膜を除去する工程も、広義の前処理に含まれる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "電気が通らないと物理的にめっきができないため、被膜除去は必須の前工程です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "電気めっきを行う上での「大前提」としての準備作業です。" }
+      ],
+      "hint": "めっきができる状態にするための全ての準備が前処理です。"
+    },
+    {
+      "questionNumber": 81,
+      "question": "めっきの「レベリング（平滑化）作用」とは、素材の凹凸を埋めて平らにする働きのことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "凹部への析出を促進し、表面を滑らかにすることで光沢を強める効果です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "レベリング剤という添加剤によってこの作用をコントロールします。" }
+      ],
+      "hint": "表面を「平ら（レベル）」にする力の意味です。"
+    },
+    {
+      "questionNumber": 82,
+      "question": "シアン廃水の処理には、一般的に「次亜塩素酸ナトリウム」を用いた酸化分解法が使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "塩素の力で毒性の強いシアンを窒素と二酸化炭素にまで分解して無害化します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "廃水処理の現場で最も標準的な、二段酸化による処理方法です。" }
+      ],
+      "hint": "シアン（猛毒）をどうやって安全なものに変えるかです。"
+    },
+    {
+      "questionNumber": 83,
+      "question": "クロムめっきにおける「ミスト」とは、電解中に発生するガスの泡が破裂して飛散する液滴のことである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "これを吸い込むと健康被害があるため、排気装置やミスト防止剤の使用が義務付けられています。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "霧状に漂う有害な薬品飛沫のことです。" }
+      ],
+      "hint": "空気中に舞う有害な霧のことです。"
+    },
+    {
+      "questionNumber": 84,
+      "question": "めっき皮膜の厚さを「μm（マイクロメートル）」で表記する場合、1mmは1000μmに相当する。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "1000分の1ミリが1マイクロメートルという単位の定義です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "めっきの世界では、このμmという単位が日常的に使われます。" }
+      ],
+      "hint": "ミリメートルとマイクロメートルの関係です。"
+    },
+    {
+      "questionNumber": 85,
+      "question": "無電解めっき浴は、自己触媒的に反応が進むため、液の温度を一定に保つ必要はない。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "反応速度は温度に極めて敏感なため、厳密な温度管理（例：90℃±1℃）が必要です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "温度が変わると析出速度や品質が大きく変動してしまいます。" }
+      ],
+      "hint": "化学反応を安定させるために、温度がどうあるべきかです。"
+    },
+    {
+      "questionNumber": 86,
+      "question": "めっきの「ザラ（粗い析出）」を防ぐためには、陽極の溶解時に出る不溶性成分（スライム）を適切に管理することが重要である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "不純物が製品に付着して、そのままめっきに取り込まれるとザラつきになります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ろ過機や陽極バッグの点検が、外観品質を守る決め手です。" }
+      ],
+      "hint": "表面に「ブツブツ」ができる原因についてです。"
+    },
+    {
+      "questionNumber": 87,
+      "question": "ニッケルめっき後の金めっきで、ニッケル表面が酸化していると、金めっきの密着が悪くなる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "ニッケルはすぐに酸化膜を作るため、金めっき直前に酸活性化が必要です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "層と層の間の「活性な状態」を保つことが多層めっきの肝です。" }
+      ],
+      "hint": "重なり合う金属同士の仲をどう保つかです。"
+    },
+    {
+      "questionNumber": 88,
+      "question": "めっき製品の「塩水噴霧試験（SST）」は、製品の耐食性を評価するための加速試験である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "塩水を吹き付け続けて、何時間で錆が出るかを見る、最も一般的な防錆評価法です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "屋外での使用を想定した耐久性を短時間で予測するために使われます。" }
+      ],
+      "hint": "「塩水」を浴びせてわざと錆びさせる試験です。"
+    },
+    {
+      "questionNumber": 89,
+      "question": "陽極酸化処理（アルマイト）の後に「封孔（ふうこう）処理」を行うのは、皮膜の微細な穴を塞いで耐食性を高めるためである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "穴が開いたままだと汚れや腐食の原因になるため、沸騰水などで穴を塞ぎます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "染料で色を付けた後に封孔することで、色落ちも防ぐことができます。" }
+      ],
+      "hint": "「封（ふさぐ）」「孔（あな）」という文字通りの意味です。"
+    },
+    {
+      "questionNumber": 90,
+      "question": "電気めっきにおいて、電流を急激に切ると、製品表面のめっき膜が再溶解することがある。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "めっき液の性質によっては、電気が止まると液そのものに溶かされる場合があります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "特に酸性が強い液や、特殊なストライク液では注意が必要です。" }
+      ],
+      "hint": "電気がなくなると、液との化学反応がどうなるかです。"
+    },
+    {
+      "questionNumber": 91,
+      "question": "めっき液の成分として「緩衝剤（かんしょうざい）」を入れる理由は、pHの変動を抑えるためである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "電解が進むとpHが変わろうとしますが、緩衝剤がそれを中和して安定させます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "ニッケルめっきにおけるホウ酸などがその代表的な例です。" }
+      ],
+      "hint": "「クッション」のような役割で変化を防ぐ成分です。"
+    },
+    {
+      "questionNumber": 92,
+      "question": "光沢のあるめっきを得るためには、バフ研磨などの物理的な下地研磨が完全に不要になる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "素材自体が荒れている場合、めっきだけで鏡面にするのは難しく、事前の研磨が必要です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "めっきの光沢剤にも限界があるため、土台となる素材の滑らかさが重要です。" }
+      ],
+      "hint": "めっきをする前の「元の面」の状態の影響です。"
+    },
+    {
+      "questionNumber": 93,
+      "question": "三価クロムめっきは、従来の六価クロムめっきに比べて、排水処理の負荷が小さく環境に優しい。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "毒性が非常に低く、還元工程も不要なため、環境負荷を大幅に軽減できます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "六価クロムの代替技術として、装飾用途を中心に普及が進んでいます。" }
+      ],
+      "hint": "環境対応型（エコ）なめっきへの転換についてです。"
+    },
+    {
+      "questionNumber": 94,
+      "question": "めっき現場での「火災」のリスクとして、ヒーターの空焚きや溶剤への引火などが挙げられる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "液位が下がってヒーターが露出すると異常加熱し、火災につながるため非常に危険です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "安全装置（フロートスイッチ）の点検は工場の安全管理の要です。" }
+      ],
+      "hint": "熱源を扱う現場での安全管理についてです。"
+    },
+    {
+      "questionNumber": 95,
+      "question": "錫（スズ）めっきのウィスカとは、表面から自然に成長してくる非常に細い針状の金属結晶である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "これが成長して隣の回路に触れるとショート（短絡）を引き起こし、故障の原因になります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "電子機器の信頼性において、現在でも重要な研究課題の一つです。" }
+      ],
+      "hint": "スズ特有の「ヒゲ」のような異常成長のことです。"
+    },
+    {
+      "questionNumber": 96,
+      "question": "めっき液の濃度分析のために、試料（サンプル液）を正確に薄める「メスフラスコ」などの器具が使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "一定の体積を精密に測るためのガラス器具は、正確な分析に不可欠です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "目分量ではなく、専用の器具を使って希釈することが基本です。" }
+      ],
+      "hint": "理科の実験で使うような精密な容器です。"
+    },
+    {
+      "questionNumber": 97,
+      "question": "「電着塗装（カチオン塗装）」は、めっきと同じ原理で塗料の粒子を電気的に付着させる表面処理である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "複雑な形状の部品も、めっきのように均一に塗装できるため、車のボディ下地などに使われます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "金属析出ではなく「樹脂粒子」を運ぶ点が異なりますが、プロセスは酷似しています。" }
+      ],
+      "hint": "電気を使って色を塗る方法です。"
+    },
+    {
+      "questionNumber": 98,
+      "question": "素材が「鋳物（いもの）」の場合、内部に巣穴（ポロシティ）があるため、めっき後の液染み出し（変色）が起きやすい。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "小さな穴に薬品が入り込み、後から出てきて表面を汚してしまうトラブルが多い素材です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "洗浄や乾燥をより丁寧に行うか、穴を塞ぐ封孔処理が必要になります。" }
+      ],
+      "hint": "スカスカした構造 materials にめっきする難しさです。"
+    },
+    {
+      "questionNumber": 99,
+      "question": "銅めっき、ニッケルめっき、クロムめっきの順に施す「三層めっき」は、非常に高い耐食性と美観を持つ。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "各層の長所（平滑性、防錆性、表面硬度）を組み合わせた、装飾めっきの王道です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "バンパーや水栓金具など、過酷な外装環境に使われる高品質な仕上げです。" }
+      ],
+      "hint": "最も一般的で贅沢なめっきの組み合わせです。"
+    },
+    {
+      "questionNumber": 100,
+      "question": "めっき技能士は、めっきに関する深い知識と高度な技術を持っていることを証明する国家資格である。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "特級、1級、2級などの区分があり、現場のリーダーに求められる資格です。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "実技試験と学科試験の両方に合格する必要があります。" }
+      ],
+      "hint": "日本におけるめっき技術者のライセンスについてです。"
+    },
+    {
+      "questionNumber": 101,
+      "question": "水洗水の回収利用は、水資源の節約だけでなく、薬品コストの削減にもつながる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "持ち出された高価な薬品を回収して槽に戻すことで、無駄を減らせます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "環境負荷を減らす「クローズドシステム」の考え方です。" }
+      ],
+      "hint": "「もったいない」を技術で解決する工夫です。"
+    },
+    {
+      "questionNumber": 102,
+      "question": "プラスチックへのめっき（POP）において、密着性の良さは主に化学的結合によるものである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "実際にはエッチングによる微細な穴に金属が入り込む「物理的な投錨（アンカー）効果」が主です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "「ひっかかり」による物理的な力でくっついているのが正解です。" }
+      ],
+      "hint": "「いかり（アンカー）」がどう働くか想像してください。"
+    },
+    {
+      "questionNumber": 103,
+      "question": "クロムめっきの陽極には、通常、めっきされる金属と同じ純クロム板が使われる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "クロムめっきでは、通常は鉛合金などの「不溶性陽極」が使われます。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "クロムは不溶性陽極を使い、金属成分は液（無水クロム酸）として補給します。" }
+      ],
+      "hint": "クロムめっき特有の「溶けない陽極」の話です。"
+    },
+    {
+      "questionNumber": 104,
+      "question": "電解研磨は、複雑な形状の内部（内面）の光沢出しにも非常に適している。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "内面に電気が届くよう補助陽極を工夫する必要があり、そのままでは奥まで光らせるのは難しいです。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "補助的な電極を使わない限り、影になる部分は研磨されにくい性質があります。" }
+      ],
+      "hint": "電気が通りにくい「袋の中」をどう磨くか、という問題です。"
+    },
+    {
+      "questionNumber": 105,
+      "question": "めっき液のpHを下げる（酸性にする）ためには、一般的に希硫酸などの酸性薬品を添加する。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "H+イオンを増やすことでpH値を下げ、目標の管理値に調整します。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "逆にpHを上げたいときは、水酸化ナトリウムなどのアルカリ剤を使います。" }
+      ],
+      "hint": "pH計の数値と酸性度の関係を思い出しましょう。"
+    },
+    {
+      "questionNumber": 106,
+      "question": "シアン化銅めっきは、亜鉛ダイカストなどの腐食しやすい素材への最初の下地めっきに非常に適している。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "アルカリ性であるため素材を傷めにくく、かつ強力な密着力を得ることができます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "毒性はありますが、機能面では非常に優れた下地めっきです。" }
+      ],
+      "hint": "「シアン」は怖いが、性能は「ピカイチ」という話です。"
+    },
+    {
+      "questionNumber": 107,
+      "question": "バレルめっきの回転速度を速くしすぎると、製品同士の衝撃が強くなり、打痕（傷）の原因になる。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "製品のサイズや重さに合わせて、傷がつかない最適な回転数に設定する必要があります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "デリケートな部品はゆっくり回すか、クッション材を混ぜることもあります。" }
+      ],
+      "hint": "樽の中で部品がぶつかり合う様子を想像してください。"
+    },
+    {
+      "questionNumber": 108,
+      "question": "ろ過機のフィルターが目詰まりすると、吐出量が減り、めっき液の攪拌効果も弱まってしまう。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "循環が滞ると液の温度や濃度にムラができ、不良の発生につながります。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "圧力計をチェックして、適切なタイミングで洗浄・交換することが重要です。" }
+      ],
+      "hint": "詰まったポンプがどうなるか、ということです。"
+    },
+    {
+      "questionNumber": 109,
+      "question": "ニッケルめっき浴における「塩化ニッケル」の主な役割は、陽極（アノード）の溶解を促進することである。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": true, "rationale": "塩素イオンがアノードの不働態化を防ぎ、スムーズな溶解を助けます。" },
+        { "text": "間違い", "isCorrect": false, "rationale": "硫酸ニッケルだけでは陽極が溶けにくいため、この成分が欠かせません。" }
+      ],
+      "hint": "ニッケルを「溶けやすくする」ための成分です。"
+    },
+    {
+      "questionNumber": 110,
+      "question": "めっきが完了した後の「ベーキング」は、必ず100℃以下の低温で行わなければならない。",
+      "answerOptions": [
+        { "text": "正しい", "isCorrect": false, "rationale": "通常、水素脆性除去には200℃前後の温度で数時間加熱するのが一般的です。" },
+        { "text": "間違い", "isCorrect": true, "rationale": "水素を追い出すためには、ある程度高い温度（190〜220℃程度）が必要です。" }
+      ],
+      "hint": "オーブンで焼くときの温度を想像してください。"
+    }
+  ]
+}
