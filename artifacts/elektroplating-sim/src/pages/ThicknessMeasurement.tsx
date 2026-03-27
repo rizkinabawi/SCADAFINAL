@@ -297,15 +297,15 @@ function MeasurementPreview({
         animate={{ scale: zoomLevel }}
         transition={{ type: "spring", stiffness: 260, damping: 22 }}
       >
-        {/* Stage platform — slides with X offset */}
+        {/* Stage platform — slides with part (X only) */}
         <motion.div
           className="absolute w-56 h-3 rounded-xl bg-slate-700 border border-slate-600"
-          animate={{ x: offX }}
+          animate={{ x: offX, y: offY }}
           transition={{ type: "spring", stiffness: 180, damping: 22 }}
-          style={{ bottom: "calc(50% - 90px)" }}
+          style={{ marginTop: "90px" }}
         />
 
-        {/* Part — moves with posX and posY */}
+        {/* Part — moves with posX and posY, centered by default */}
         <motion.div
           className="absolute flex items-center justify-center"
           animate={{ x: offX, y: offY, filter: `blur(${blurPx}px)` }}
@@ -319,12 +319,8 @@ function MeasurementPreview({
           />
         </motion.div>
 
-        {/* XRF / sensor head — shifts only in X, sits above part */}
-        <motion.div
-          className="absolute flex flex-col items-center"
-          animate={{ x: offX, y: offY - beamH - 30 }}
-          transition={{ type: "spring", stiffness: 180, damping: 22 }}
-        >
+        {/* XRF sensor head — FIXED at center-top, never moves */}
+        <div className="absolute flex flex-col items-center" style={{ top: "12%" }}>
           {/* Sensor body */}
           <div className={`relative w-14 h-8 rounded-lg border-2 flex items-center justify-center ${isFocused ? "border-green-400 bg-green-900/40" : blurPx < 4 ? "border-yellow-500 bg-yellow-900/30" : "border-red-600 bg-red-950/40"}`}>
             <Scan size={14} className={isFocused ? "text-green-400" : blurPx < 4 ? "text-yellow-400" : "text-red-400"} />
@@ -334,22 +330,21 @@ function MeasurementPreview({
               transition={{ duration: 0.5, repeat: Infinity }}
             />
           </div>
-          {/* Sensor beam going DOWN to part */}
+          {/* Fixed beam pointing downward */}
           <motion.div
             className="w-0.5 rounded-full"
             style={{
               height: `${beamH}px`,
               background: `linear-gradient(to bottom, ${beamColor}, transparent)`,
-              opacity: isFocused ? 1 : 0.5,
               boxShadow: isFocused ? `0 0 8px ${beamColor}` : "none"
             }}
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 0.9, repeat: Infinity }}
           />
           <p className={`text-[8px] font-bold text-center font-mono -mt-1 ${isFocused ? "text-green-400" : blurPx < 4 ? "text-yellow-400" : "text-red-400"}`}>
-            {isFocused ? "IN FOCUS" : `BLUR`}
+            {isFocused ? "IN FOCUS" : "BLUR"}
           </p>
-        </motion.div>
+        </div>
       </motion.div>
 
       {/* Focus indicator bar — fixed, outside zoom layer */}
@@ -371,11 +366,20 @@ function MeasurementPreview({
         <span className="text-[9px] font-mono text-slate-600">{zoomLevel.toFixed(1)}×</span>
       </div>
 
-      {/* Crosshair center marker */}
+      {/* Fixed crosshair — marks the sensor's fixed measurement target */}
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
-        <div className="relative">
-          <div className="w-6 h-px bg-violet-500/30" />
-          <div className="absolute top-0 left-3 w-px h-6 bg-violet-500/30 -translate-y-1/2" />
+        <div className="relative flex items-center justify-center">
+          {/* Horizontal line */}
+          <div className="absolute w-8 h-px" style={{ background: isFocused ? "#22c55e60" : "#94a3b840" }} />
+          {/* Vertical line */}
+          <div className="absolute h-8 w-px" style={{ background: isFocused ? "#22c55e60" : "#94a3b840" }} />
+          {/* Center dot */}
+          <motion.div
+            className="w-2 h-2 rounded-full"
+            style={{ backgroundColor: isFocused ? "#22c55e" : "#94a3b8" }}
+            animate={{ scale: isFocused ? [1, 1.5, 1] : 1, opacity: isFocused ? [1, 0.6, 1] : 0.4 }}
+            transition={{ duration: 1.2, repeat: Infinity }}
+          />
         </div>
       </div>
     </div>
